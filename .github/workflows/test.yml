@@ -17,6 +17,8 @@ jobs:
       # objects into it. Checking out by hand works with any git version.
       - name: checkout
         run: |
+          # The container runs as root, the workspace belongs to the runner user.
+          git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
