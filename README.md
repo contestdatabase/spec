@@ -55,7 +55,7 @@ directions: every contest and the union example must pass, and every case in
 `tests/mutations.yaml` — a real document broken in exactly one way — must
 **fail**. The second half is the one with teeth.
 
-`go test ./...` checks that every primitive contract ships its vectors.
+`make test` checks formatting and that every primitive contract ships its vectors.
 
 **What the schema cannot check is listed in full in `GATES.md`.** In short:
 anything that weighs two parts of the document against each other needs a
