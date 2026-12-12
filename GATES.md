@@ -50,71 +50,84 @@ surprise.
 
 1. Every `id` in `applies_to.ids`, `except.ids` and in a `by_category` is a
    category `id` — **after** expansion.
-2. Every `vocabulary` name of an `enum` element is listed in
+2. Every dimension value in an `applies_to` or `except` occurs in at least one
+   category, after expansion. A selector that matches nothing is almost always
+   a typo.
+3. Every `vocabulary` name of an `enum` element or profile field is listed in
    `scoring.reference_data`.
-3. Every dataset argument of a primitive call is listed in
+4. Every dataset argument of a primitive call is listed in
    `scoring.reference_data`.
-4. Every primitive that is called is listed in `primitives:` — and with a
-   version that exists in this repo's `primitives/`.
-5. Every group name in `by_group` comes from **one** declaration block,
+5. Every primitive that is called is listed in `primitives:` — with a version
+   that exists in this repo's `primitives/`, and with the number of arguments
+   its contract takes.
+6. Every `band_groups.X` and `mode_groups.X` is declared in `operating`.
+7. Every group name in `by_group` comes from **one** declaration block,
    either entirely from `band_groups` or entirely from `mode_groups`.
-6. Every `me.X` in an expression is declared in `operator_profile` (error);
-   every declared field is read somewhere (warning).
-7. Every `overlays[].id` and every `categories[].id` is unique, also after
-   expansion.
-8. `native_token` is unique within `categories` and within `overlays`, each
-   on its own.
+8. Every `me.X` in an expression is core, a derived location field, declared in
+   `operator_profile`, or a `definitions` entry with `me` in `applies_to`
+   (error); every declared profile field is read in an expression or sent in
+   `exchange` (warning).
+9. Every `qso.X` that is read — in an expression, in `dupe`, in `value_of` or
+   as a multiplier source — is written by a `derive`.
+10. Every `overlays[].id` and every `categories[].id` is unique, also after
+    expansion.
+11. `native_token` is unique within `categories` and within `overlays`, each
+    on its own.
+12. Two elements of the same exchange branch never share a `name`.
+13. `cabrillo_name` is `null` exactly when `log_format` is not `cabrillo`.
 
 ### The expression language
 
-9. Every `when`, `expr`, `required_when` and `formula` parses against the
-   expression grammar — the condition grammar for conditions, the
-   arithmetic grammar for `formula`. The schema only sees a string.
-10. Every path begins with a permitted namespace and is exactly two levels
+14. Every `when`, `expr`, `required_when`, `derive` and `formula` parses
+    against the expression grammar — the condition grammar for conditions, the
+    arithmetic grammar for `formula`. The schema only sees a string.
+15. Every path begins with a permitted namespace and is exactly two levels
     deep. `sender.` only in `exchange[].when`; `worked.`, `received.` and
-    `qso.` nowhere in `exchange`.
-11. Comparisons are type-strict: `'HB' == 14` is an error, not `false`.
-12. `required_when` only reads the fixed core, the derived location fields,
+    `qso.` nowhere in `exchange`; paths in `definitions[].expr` carry no prefix
+    at all.
+16. Comparisons are type-strict: `'HB' == 14` is an error, not `false`. Every
+    expression's result type fits its position (`expression-language.md`,
+    section 5).
+17. `required_when` only reads the fixed core, the derived location fields,
     and `definitions` — never another declared profile field. This rules
     out cycles by construction, but still needs to be checked.
-13. A `definitions` rule does not call another one.
+18. A `definitions` rule does not call another one.
 
 ### Combinatorics and completeness
 
-14. `expand`: every `{placeholder}` names a dimension that **this** `expand`
+19. `expand`: every `{placeholder}` names a dimension that **this** `expand`
     enumerates.
-15. `by_category`: every category appears at most once, and, without a
-    `default`, at least once.
-16. If an expression in `scoring` reads a `me.*` path, the document carries
+20. `by_category`: every category appears at most once, and, without a
+    `default`, at least once. No category has the id `default`.
+21. If an expression in `scoring` reads a `me.*` path, the document carries
     at least **two** conformance cases, and their profiles differ in at
     least one of the `me.*` fields that is read. `exchange` does not count
     towards this.
-17. Warning if a dimension is set in some, but not all, categories.
-18. Warning if a dimension is set that no constraint distinguishes on.
-19. Warning if two constraints of the same type contradict each other for
+22. Warning if a dimension is set in some, but not all, categories.
+23. Warning if a dimension is set that no constraint distinguishes on.
+24. Warning if two constraints of the same type contradict each other for
     the same category.
 
 ### Instance against definition
 
-20. Does `start_utc` fall on the weekday named in
+25. Does `start_utc` fall on the weekday named in
     `schedule.window.start.weekday`, does the time of day match, and does
     start to end add up to the stated `duration`?
 
 ### Editorial — gate 1, not checkable by any machine
 
-21. `reason` names a specific place in the rules.
-22. Where a document resolves an ambiguity in its source, a `note` says that
+26. `reason` names a specific place in the rules.
+27. Where a document resolves an ambiguity in its source, a `note` says that
     it is an **interpretation**.
-23. An `advisory` entry has evidence in the rulebook and is not the author's
+28. An `advisory` entry has evidence in the rulebook and is not the author's
     opinion.
 
 ---
 
 ## Consequence
 
-Checks 1 to 20 are code that does not exist yet. They belong to the
-reference engine, which will be written in Go; when it gets built is not yet
-decided.
+Checks 1 to 25 belong to the reference engine (its own repository, in Go),
+which does not implement them yet.
 
 Until then: the schema catches the shape errors, a human catches the rest,
 and this list says exactly where the boundary runs.

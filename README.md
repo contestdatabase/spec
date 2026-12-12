@@ -37,6 +37,14 @@ examples/full-spec.acd.yaml   an invented document with every construct
 tests/mutations.yaml          the negative cases, as a table of one-line breakages
 embed.go                      the machine-readable files above, as a Go module
 GATES.md                      what is checked, and what the schema cannot do
+expression-language.md        the two grammars: conditions and `formula`
+absent-values.md              what a missing value does to a rule, a multiplier, a QSO
+qso-validity.md               when a contact counts at all
+element-types.md              the seven types of an exchange element
+operator-profile.md           what `me.*` holds, and who declares it
+category-dimensions.md        what is a category and what is a constraint
+constraint-catalogue.md       the fourteen constraint types
+document-structure.md         `expand`, `window`, sibling contests, names, conformance cases
 ```
 
 Three inputs produce a score, and the format keeps them apart:

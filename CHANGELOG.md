@@ -29,7 +29,20 @@ First version. Formalises what six hand-written contests forced.
   machine-readable (`primitives/<name>.vectors.yaml`, format
   `schema/vectors.schema.json`) and pin the dataset version they were written
   against, so an implementation can run them as they are.
-- **Go module** `github.com/contestdatabase/spec`: `embed.go` exposes the
+- **Normative texts:** `expression-language.md`, `absent-values.md`,
+  `qso-validity.md`, `element-types.md`, `operator-profile.md`,
+  `category-dimensions.md`, `constraint-catalogue.md` and
+  `document-structure.md` state what the schema cannot: the grammars, the
+  semantics, and the reasons. The schemas refer to them.
+- **`expand` crosses in a fixed order**, the order of the dimension table —
+  not in the order the keys are written. YAML and JSON objects are unordered,
+  and canonical JSON sorts their keys; a document must expand the same way
+  however it was written or stored.
+- **`GATES.md` lists 25 machine checks**, up from 20. Six checks that the
+  normative texts required were missing: dimension values in selectors exist,
+  primitive arity, declared groups, every read `qso.X` is derived, unique
+  element names per exchange branch, `cabrillo_name` matches `log_format`.
+- - **Go module** `github.com/contestdatabase/spec`: `embed.go` exposes the
   schemas, contests, example, vectors and the negative-case table as one
   `fs.FS`, for the reference engine.
 
@@ -59,6 +72,6 @@ negative cases is the reference engine's job.
 ### Explicitly open
 
 - Whether a heard-only contact (SWL) counts as a QSO at all is deferred.
-- Gate 2 checks 1 to 20 from `GATES.md` are not built yet.
+- Gate 2 checks 1 to 25 from `GATES.md` are not built yet.
 - No licence. A standard without a licence is not adoptable; that is the
   next decision and it blocks release as 1.0.
