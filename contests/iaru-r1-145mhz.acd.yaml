@@ -1,0 +1,626 @@
+# IARU Region 1 145 MHz Contest — ACD test document
+#
+# Source: https://www.iaru-r1.org/wp-content/uploads/2024/02/Rules-IARU-R1-VHF-up-Contests.pdf
+# ("RULES IARU R1 50/70 MHZ, 145 MHZ AND UHF/µW CONTESTS (GC 2023)").
+# The rulebook has no numbered clauses, so references below name the section
+# heading instead: (Definitions), (Scoring), (Contest exchanges), and so on.
+#
+# One rulebook, SIX contests: 50 MHz MGM, 70 MHz MGM, 50 MHz CW/SSB, 70 MHz
+# CW/SSB, 145 MHz, UHF/Microwaves. This is the hardest case yet of one
+# rulebook covering several contests, because the six do not merely share a
+# rulebook — the MGM legs use a different locator resolution AND a different
+# score formula (kilometres times large squares) than the leg documented here.
+# A single document could not be written without contradicting itself. Hence
+# the directory name.
+#
+# The points of a contact are COMPUTED from two grid locators, not looked up
+# in a table.
+
+acd: "0.1"
+version: 1 # acd:c563aba1-466b-4a92-9baa-ea68de128e05@1
+status: draft
+
+identity:
+  uuid: c563aba1-466b-4a92-9baa-ea68de128e05
+  # The human handle, in ACD's own namespace. Not a Cabrillo or ADIF name:
+  # this contest has neither in one case and both in another, so neither can
+  # be the handle. Stable for the life of the contest; the uuid stays the
+  # identifier a consumer pins.
+  slug: iaru-r1-145mhz
+  name: "IARU Region 1 145 MHz Contest"
+  sponsor: "IARU Region 1, VHF+ Contest Working Group"
+  # There is no `cabrillo_name`, because this contest does not use Cabrillo.
+  # Entries are EDI (REG1TEST), one file per band, and the entry names its
+  # section and band in `PSect` and `PBand`. Five documents assumed a Cabrillo
+  # world; the sixth does not live in one. The field is written out as an
+  # explicit absence rather than omitted, so the gap is visible.
+  cabrillo_name: null
+  log_format: edi # cabrillo | edi
+  # ADIF's Contest ID enumeration has NO entry for this contest — checked
+  # against the full table, not inferred. It carries only IARU-HF ("IARU HF
+  # World Championship") and IARU-FIELD-DAY ("DARC IARU Region 1 Field Day"),
+  # neither of which is the VHF/UHF/microwave series. So the same contest that
+  # is outside Cabrillo is outside ADIF's contest list too.
+  # Absence is a true statement, not a placeholder — the same rule that governs
+  # `native_token` below. ADIF permits it: CONTEST_ID is typed `String`, and
+  # the enumeration is a recommendation ("use enumeration values for
+  # interoperability"), not a constraint.
+  adif_contest_id: null
+  rules_url: https://www.iaru-r1.org/wp-content/uploads/2024/02/Rules-IARU-R1-VHF-up-Contests.pdf
+  rules_language: en
+
+schedule:
+  # (Date of contests): "IARU Region 1 145 MHz contest will begin on the
+  # first Saturday of September ... commence at 14:00 UTC on the Saturday and
+  # end at 14:00 UTC on the Sunday."
+  #
+  # The sponsor names a SATURDAY, not a weekend — the first document where the
+  # recurrence anchors on a single day. That is not a variant spelling of
+  # "first full weekend": in 2026 the first Saturday of September is the 5th,
+  # while the first full weekend is the 5th/6th, and in a month starting on a
+  # Sunday the two diverge outright.
+  recurrence: "first Saturday of September"
+  window:
+    start: { weekday: saturday, time: "14:00" }
+    end: { weekday: sunday, time: "14:00" }
+    duration: PT24H
+    timezone: UTC
+
+operating:
+  # (Contest sections, 145 MHz contest)
+  bands: [2m]
+  band_plan: "IARU Region 1 VHF band plan"
+  # (Type of emission): A1A (CW), J3E (SSB), F3E/G3E (FM/PM). MGM is allowed
+  # only in the two dedicated 50/70 MHz MGM contests, which are other
+  # documents.
+  modes: [CW, SSB, FM]
+
+power_classes:
+  # (Definitions, LOW POWER): "up to 100 W PEP from the transmitter". Only
+  # one class is defined. There is no `high` and no `qrp`, because the
+  # contest does not cap the power of an ordinary entry at all — see the note
+  # on the categories below.
+  #
+  # The definition also carries an antenna condition ("only one directional or
+  # omnidirectional antenna system ... the same antenna must be used for
+  # transmitting and receiving"), which is not a wattage and therefore not a
+  # power class. `power_classes` is a lookup for a dimension value, not a
+  # place for rules, so the antenna half is a constraint further down.
+  low: { max_watts: 100 }
+
+categories:
+  # (Contest sections, 145 MHz contest): SO, MO, SO-LP, MO-LP, 6H.
+  #
+  # The five sections do NOT partition the entrants, and this is the first
+  # document where they do not. A 100 W single operator may enter SO-LP or
+  # SO, and a single operator may enter 6H, which is open to "any number of
+  # operators". Every earlier document had disjoint dimension values by
+  # construction: high, low and qrp exclude one another, single-op and
+  # multi-op exclude one another. Here `so` carries no `power` at all and `6h`
+  # carries no `operator` at all.
+  # A SELECTOR COMPARES DECLARED VALUES: `{ power: low }` does not match `so`,
+  # and neither does `except`. That is the reading this document needs — the
+  # antenna limit belongs to the definition of SO-LP and does not bind a 100 W
+  # entrant in SO — and it is now normative.
+  #
+  # `band` and `mode` are the same in all five categories and rank nobody.
+  # They are written out regardless — the entrant declares both when
+  # submitting (EDI `PBand`), which is what makes a dimension a dimension.
+  - id: so
+    label: "Single Operator"
+    native_token: SO # what goes into the EDI `PSect` header
+    operator: single-op
+    band: 2m
+    mode: mixed
+    # (Definitions, SINGLE operator): "operated by the same operator ...
+    # with no operational assistance of another person during the contest".
+    # That is what `operator: single-op` means; the catalogue has no separate
+    # type for it and does not need one.
+
+  - id: mo
+    label: "Multi Operator"
+    native_token: MO
+    operator: multi-op
+    band: 2m
+    mode: mixed
+
+  - id: so-lp
+    label: "Single Operator Low Power"
+    native_token: SOLP
+    operator: single-op
+    band: 2m
+    mode: mixed
+    power: low
+
+  - id: mo-lp
+    label: "Multi Operator Low Power"
+    native_token: MOLP
+    operator: multi-op
+    band: 2m
+    mode: mixed
+    power: low
+
+  - id: 6h
+    label: "6 Hours"
+    native_token: 6H
+    # (Definitions, 6 HOURS): "operated by any number of operators".
+    # `operator` is deliberately unset — not unknown, but genuinely any. This
+    # is the second shape of the same problem in one document.
+    band: 2m
+    mode: mixed
+    # The 6-hour rule itself is a constraint, not a property of the category —
+    # `time: 6-hours` says which ranking this is, `operating_time` below says
+    # what the entrant may do.
+    time: 6-hours
+
+  # `native_token` above carries the string that goes into the EDI `PSect`
+  # header. Under Cabrillo that string is derived mechanically from the
+  # dimensions and the field is simply left out; under EDI it is not derivable
+  # at all, because `SOLP` folds an operator and a power class into one opaque
+  # token the sponsor chose. Hence a field that appears only where the mapping
+  # is NOT mechanical.
+  # It is an output detail and never an input to scoring — no expression may
+  # read it. And the closed dimension list itself no longer rests on Cabrillo
+  # but on what the ENTRANT DECLARES, which is what makes it survive a second
+  # log format at all.
+  #
+  # Checklog left out for the fourth time, and here the rules force the point:
+  # a station with a special high-power licence MAY NOT enter any section and
+  # can only submit a check log (Conditions for entrants). That is an entry
+  # condition attached to a category, again — second sponsor.
+
+exchange:
+  # (Contest exchanges, CW/SSB/FM): "the RS or RST report, followed by a
+  # serial number commencing with 001 for the first contact on each band ...
+  # This exchange must immediately be followed by the complete QTH locator
+  # (6 digit) of the sending station (examples: 59003 JO20DB)."
+  #
+  # One unconditional branch, three elements. Fourth document to use the
+  # degenerate form of the branch list.
+  - send:
+      - { name: rst, type: rst }
+
+      # `scope: per_band` is the sponsor's wording and is transcribed as such,
+      # even though this document covers exactly one band and the scope
+      # therefore cannot be observed. The rule is written for an operator who
+      # enters several of the six contests from one weekend of operating.
+      - { name: serial, type: serial, start: 1, min_digits: 3, scope: per_band }
+
+      # `type: locator`. Not an enum (there are 32 400 six-character squares
+      # in a field alone and nobody publishes them as a list), not a number,
+      # and not a free string — it has a fixed alphabet per position and a
+      # meaningful length. ADIF's `GridSquare` data type is exactly this, so
+      # the type is not invented vocabulary, and its four steps (2, 4, 6, 8
+      # characters) are the only legal values of `length`.
+      #
+      # `chars` is GONE: it was the same need as arrl-ss's `length: 2` on the
+      # check, arriving from a second sponsor, so there is ONE shape field and
+      # not two element-specific ones. What `length` says at a typed value is
+      # not "length" but RESOLUTION — the MGM legs of this same rulebook
+      # compute over the four-character large square.
+      #
+      # The rulebook also carries a padding rule that this document does not
+      # need: on 50 MHz, a locator received from outside Region 1 may be four
+      # characters and "MM" is appended as the fifth and sixth. That needs no
+      # new construct either, and it is the general rule that settles it — A
+      # RECEIVED VALUE IS NEVER REWRITTEN. The scored value would be derived
+      # and named:
+      #   derive: { qso.their_locator: pad_locator(received.locator) }
+      # `pad_locator` is deliberately NOT taken into the spec: no document in
+      # the corpus needs it, and "nothing on stock" applies to primitives too.
+      - { name: locator, type: locator, length: 6 }
+
+scoring:
+  score_type: claimed
+  # (Awards, Overall winners): the overall table multiplies each band's
+  # scores by a factor derived from the WINNING SCORE on that band. A number
+  # that cannot exist until every other entrant has been scored. First time
+  # `score_type: claimed` does real work rather than merely stating an
+  # intention — the overall ranking is not a claimed score and is out of scope
+  # by construction, not by omission.
+
+  # No `reference_data`. Nothing here is looked up: the score comes out of two
+  # locators and a formula.
+  #
+  # Worth putting next to arrl-ss, which had the opposite shape — datasets but
+  # no primitives. Together the two documents show the two are independent
+  # axes and that neither implies the other:
+  #
+  #                 datasets   primitives
+  #   arrl-ss-ssb      yes         no
+  #   iaru-r1-145mhz   no          yes
+
+  # There IS a `derive` block, and both entries write into `qso.*` — the
+  # namespace for values that belong to the CONTACT rather than to either
+  # station. Until this contest `derive` could only write into `worked.*`,
+  # and a distance belongs to the pair.
+  #
+  # Each entry is still exactly ONE primitive call. Nothing is computed here;
+  # the document names a calculation and the spec repo owns it.
+  derive:
+    # The distance, from which every single point in this contest comes.
+    qso.qrb: qrb(me.locator, received.locator)
+    # The normalized callsign for the dupe comparison below. IARU states the
+    # normalisation in its own definitions, so this document declares it;
+    # ARRL SS states the same words under MULTIPLE ENTRIES and therefore does
+    # NOT. That difference is exactly why normalisation cannot live inside
+    # `type: callsign`.
+    qso.dupe_call: normalize_call(worked.call)
+
+  # A `qso_valid` entry may omit `when` and carry `enforcement: advisory` plus
+  # `reason` instead. Both rules below are validity rules and neither is
+  # expressible — nothing in a log says a contact went via the moon or that a
+  # chat window was open. Leaving them out entirely would make the document
+  # claim the contest did not have them.
+  #
+  # `advisory` means: show it, never apply it. The score never changes because
+  # of one. Three static guardrails keep it from becoming a dumping ground —
+  # `reason` is mandatory, `advisory` WITH a `when` is an error, and `reason`
+  # must cite a rule.
+  #
+  # Note what is NOT written here: "a contact needs a locator". That is not a
+  # separate rule but the definition of the exchange — a received element
+  # that the sender's exchange branch DOES declare and that is missing anyway
+  # invalidates the contact. This document has one unconditional branch and it
+  # carries the locator, so IK2XXX in the conformance case below falls without
+  # a requirement being written for it. Helvetia is the opposite case: a DL
+  # station's branch has no canton, so its absence is not a defect.
+  qso_valid:
+    - enforcement: advisory
+      reason: "contacts via active repeaters and EME contacts do not count for points (Contacts)"
+    - enforcement: advisory
+      reason: "obtaining any part of the exchange by a secondary method invalidates the contest QSO (Operating)"
+
+  # (Contacts): "Each station may only be worked once per band."
+  # Fifth contest, fourth distinct key, still no change to the construct.
+  #
+  # Two things follow from that.
+  # (1) A dupe key is a PATH, never a bare name — which is what makes a DERIVED
+  #     key writable at all, and this document is the one that needs it.
+  # (2) (Definitions, Call Sign): "Added prefix and/or suffix do not generate
+  #     different call sign (i.e. S50AAA/p or DL/S50AAA are the same call sign
+  #     as S50AAA)." The sponsor defines when two callsigns are the same, so
+  #     the comparison runs over the normalized value — declared above as
+  #     `qso.dupe_call`, not built into the type.
+  dupe: [qso.dupe_call, band]
+
+  # (Scoring): "points will be scored based on one point per kilometre,
+  # i.e. the calculated distance in kilometres will be truncated to an integer
+  # value and 1 km will be added. The centre of each locator square is used for
+  # distance calculations. In order to make contest scores comparable, for the
+  # conversion from degrees to kilometres a factor of 111.2 should be used when
+  # calculating distances with the aid of the spherical geometry equation."
+  #
+  # This was NOT decided as an expression. The first draft of this line read
+  #     - else: "floor(qrb(me.locator, received.locator)) + 1"
+  # and that one line asked for three new powers at once: an expression in
+  # `then`, a built-in `floor`, and a primitive call outside `derive`.
+  #
+  # Decided declaratively instead: the document NAMES the transformation, it
+  # does not perform it. `then`/`else` takes one of three forms, told apart by
+  # a reserved key — a number, `{ by_group: … }`, or the transform below.
+  # It contains no expression: `value_of` takes a path and nothing else, and
+  # `round`/`plus` come from a closed vocabulary. Evaluation order is fixed and
+  # not negotiable — value, then round, then plus — because `floor` flips a
+  # whole point at a kilometre boundary.
+  #
+  # `floor` did NOT become a language function, and the truncation did NOT move
+  # inside the primitive: the same rulebook awards 50 points instead of 1 for a
+  # same-square contact in its MGM legs, so rounding is the sponsor's policy,
+  # not a property of the calculation.
+  #
+  # What this bought, beyond this document: with the transform form, no `when`,
+  # `then` or `derive` in any of the six contests in this repository contains
+  # arithmetic, so arithmetic and the ordering comparisons were struck from
+  # the main grammar. The expression grammar is smaller as a result.
+  #
+  # A single unconditional rule, which is the degenerate form again — the
+  # ordered list has nothing to order.
+  qso_points:
+    - else:
+        value_of: qso.qrb
+        round: floor
+        plus: 1
+
+  # No `multipliers` block. (Scoring): the final score for this contest is
+  # the sum of the QSO points, full stop; the "total kilometres times large
+  # locator squares" formula belongs to the two MGM contests and therefore to
+  # other documents. First document of the six with no multiplier of any kind.
+  # The block is omitted rather than written as `[]`.
+
+  formula: sum(qso_points)
+
+constraints:
+  # Notable in the aggregate: this contest needs NO new catalogue type except
+  # the dent in `self_spotting` below.
+
+  # (Definitions, 6 HOURS): "The 6 hours time segment can be divided into
+  # maximum two periods. The time of the first QSO sets the start time of the
+  # first period. When operating in two periods, the pause between the periods
+  # must be longer than 2 hours. The first-time difference of 2 hours or more
+  # between two consecutive QSOs marks the pause segment."
+  #
+  # Two periods means exactly one pause, hence `max_off_periods: 1`. A gap
+  # shorter than two hours is not a pause and stays inside the operating time,
+  # which is precisely what `min_off_period` means.
+  #
+  # This is an independent confirmation from a second sponsor: writing on
+  # another continent about another band, it states the same counting rule
+  # the ARRL glossary implies — the clock starts at the first logged contact
+  # and the pauses are read out of the gaps in the log.
+  #
+  # "Only the QSOs that fall into the combined 6 hours time segment will be
+  # counted for points" — a constraint with a direct effect on the score, and
+  # asymmetric: the QSO stays worth full points in the other station's log.
+  # `on_exceed` says so, declared per instance rather than being normative for
+  # the type, because only two of the five `max_total` instances in the six
+  # documents name a consequence at all. This one and ARRL SS 1.2.
+  # It makes `constraints` an input to scoring, and the asymmetry stops being
+  # a paradox: the contact is valid in both logs, and one of them carries a
+  # restriction.
+  - type: operating_time
+    applies_to: { ids: [6h] }
+    max_total: PT6H
+    min_off_period: PT2H
+    max_off_periods: 1
+    must_be_logged: false
+    on_exceed: qsos_do_not_count
+    note: >-
+      the entrant may operate and log longer, and the contest robot extracts
+      the six-hour part
+
+  # (Operating): "Only one signal on the band is allowed at any time."
+  - type: signal_limit
+    max_signals: 1
+    scope: per_band
+
+  # (Operating): "Station must operate from the same location throughout
+  # the contest time."
+  - type: location_fixed
+    value: true
+
+  # (Definitions, Location): "geographical area with diameter of no more
+  # than 500 meters where the station resides during the contest."
+  # Fourth contest, fourth time the number is 500. Three sponsors, one number.
+  - type: station_extent
+    max_diameter_m: 500
+
+  # (Definitions, Operator): "Operator may reside inside (local operator)
+  # or outside (remote operator) the location." And (Operating): a remote
+  # receiver outside the 500 m circle is a secondary method and invalidates the
+  # QSO — which is exactly `receivers_offsite: false`, stated from the other
+  # side.
+  # A permission has three values, not two.
+  - type: remote
+    permission: permitted
+    receivers_offsite: false
+
+  # (Operating): "Self-spotting is permitted on all media except the DX
+  # Cluster."
+  # `permitted` and `forbidden` are both false here, so there is a third
+  # value: `restricted` means neither wholly allowed nor wholly forbidden, a
+  # `note` is MANDATORY with it, and a logging program must not offer the
+  # feature without showing the note. Written as `allowed: true` this
+  # document told a logger to offer exactly the one button the rules forbid.
+  # No `except_media: [dx-cluster]`: that would need a closed vocabulary of
+  # media — cluster, skimmer, RBN, chat, phone, social, and tomorrow something
+  # else — which nobody can close, and an unclosable vocabulary is a foreign
+  # body in a closed catalogue. Same construction as `enforcement: advisory`:
+  # a level that admits a machine cannot decide, plus a forced textual reason.
+  - type: self_spotting
+    permission: restricted
+    note: "permitted on all media except the DX Cluster (Operating)"
+
+  # (Operating): "Correction of logged exchanges after the contest, by use
+  # of any database, recordings, email, or other method, is not allowed."
+  # Stated twice, once under Operating and once under Contest exchanges.
+  - type: post_contest_correction
+    permission: forbidden
+
+  # (Definitions, LOW POWER): the antenna half of the low-power definition.
+  # `applies_to: { power: low }` selects the two LP sections — a selector
+  # compares DECLARED values, exactly what this document needs: a category
+  # with no `power` key is not matched, by `applies_to` or by `except`.
+  # Section `so` carries no `power` and is therefore untouched here, which is
+  # right: the antenna limit is part of the DEFINITION of section SO-LP and
+  # does not apply to a 100 W entrant in SO.
+  # No `power: any` was introduced — a warning fires instead when a dimension
+  # is set in some but not all categories, which is this document exactly.
+  - type: antenna
+    applies_to: { power: low }
+    description: >-
+      one directional or omnidirectional antenna system only; the same antenna
+      must be used for transmitting and receiving. A directional antenna system
+      is a single directional antenna or an array of them all pointed in the
+      same direction
+
+  # (Conditions for entrants): "All licensed radio amateurs in Region 1
+  # may participate in the contest."
+  # Region 1 is a region of the ITU Radio Regulations, so this is not invented
+  # vocabulary — but nobody publishes it as a machine-readable list of DXCC
+  # entities either, which is the same gap the ARRL sections have.
+  - type: location_region
+    required: true
+    region: "IARU Region 1"
+
+  # Not written down, on purpose:
+  #   `band_change_rate` — a single-band contest cannot have one. Fourth
+  #     contest, fourth time regime, and the first where the absence is
+  #     structural rather than a choice by the sponsor.
+  #   `qso_alerting` — the rules never regulate cluster, skimmer or RBN use.
+  #     Not "allowed" and not "forbidden": unstated. Leaving it out is honest
+  #     and leaves a logging program without an answer, which is worth seeing
+  #     rather than papering over with an inferred `true`.
+  #   `required_log_fields` — the EDI header demands TX power and antenna
+  #     (`SPowe`, `SAnte`), but those describe the ENTRY, not a contact. The
+  #     catalogue entry means per-QSO fields (WPX's `transmitter`).
+
+operator_profile:
+  # The locator is the first profile field that is read by the scoring on
+  # both sides of the same expression — `me.locator` and `received.locator`
+  # are arguments one and two of the same call. Hence `used_for: both`, and
+  # hence a wrong or missing profile locator silently changes every single
+  # QSO's points rather than one rule's outcome.
+  - name: locator
+    type: locator
+    length: 6 # one shape field, not two. ADIF's GridSquare
+    # allows 2, 4, 6 or 8 characters and those are the only legal values here.
+    required: true
+    used_for: both
+
+# `qrb` is the first primitive that reads no dataset at all and the first
+# whose result is a number rather than a name, which removed the version pin
+# the model relies on everywhere else: a score is reproducible because every
+# dataset is pinned, and this one has no dataset to pin.
+#
+# What gets pinned instead is the CONTRACT, and the rules themselves say why —
+# three normative parameters, printed in the rulebook because the sponsor knows
+# two implementations would otherwise disagree:
+#   * the centre of the locator square, not a corner
+#   * spherical geometry, not an ellipsoid
+#   * 111.2 kilometres per degree, not 111.195 and not 111.32
+# The contract adds the two things the rulebook could not know it needed:
+# haversine rather than the spherical law of cosines (which loses precision at
+# exactly the short distances a VHF contest is full of), and rounding the
+# result to three decimals before it leaves the primitive — which makes test
+# vectors comparable exactly instead of within a tolerance.
+#
+# `version` names the contract revision in the spec repo. It is deliberately
+# NOT the sponsor's own designation ("iaru-r1-gc-2023"), which said which
+# ALGORITHM rather than which contract: the algorithm is the primitive's
+# identity, and a different geodesy would be a different primitive, never a
+# switch on this one.
+primitives:
+  - { name: qrb, version: "1" }
+  - { name: normalize_call, version: "1" } # for the dupe key
+
+# This document needs TWO cases. The rule: two cases as soon as an expression
+# in `scoring` reads a `me.*` path. This one reads `me.locator` in EVERY
+# point, which makes it the most `me.*`-dependent document of the six rather
+# than the least.
+# A second case with a different home square is what proves the distance really
+# comes out of the profile instead of a number written into the vector.
+#
+# This is also the first vector that cannot be checked in the head, and that
+# changes what a conformance case has to contain. Five documents could be
+# verified by counting. This one needs a great-circle calculation per contact,
+# so the intermediate values are part of the vector rather than working notes —
+# without them a mismatch tells a reader that something is wrong and nothing
+# about where.
+#
+# Method, exactly as the contract prescribes it: centre of each
+# six-character square, haversine, angle in degrees times 111.2,
+# rounded to three decimals, truncated, plus 1. Every value below was computed
+# twice, with haversine and with the spherical law of cosines — the two agree
+# to within 5e-14 degrees on every pair here, which is four orders of magnitude
+# inside the rounding step. That agreement is the evidence for the contract,
+# not a coincidence worth relying on: the contract names haversine because the
+# law of cosines degrades at short distances, and a VHF contest is full of them.
+conformance:
+  # Case A — a Swiss entrant in JN47QK.
+  - operator:
+      call: HB9HIL
+      category: so
+      locator: JN47QK
+
+    log:
+      - { time: "2026-09-05T14:02Z", band: 2m, mode: SSB, call: HB9AA,  rst: 59, serial: "001", locator: JN47QK }
+      - { time: "2026-09-05T14:09Z", band: 2m, mode: SSB, call: DL1ABC, rst: 59, serial: "002", locator: JN48OM }
+      - { time: "2026-09-05T14:17Z", band: 2m, mode: CW,  call: F5XXX,  rst: 599, serial: "003", locator: JN18DX }
+      - { time: "2026-09-05T14:26Z", band: 2m, mode: SSB, call: OE1XXX, rst: 59, serial: "004", locator: JN88ED }
+      - { time: "2026-09-05T14:38Z", band: 2m, mode: CW,  call: DL1ABC/P, rst: 599, serial: "005", locator: JN48OM } # duplicate
+      - { time: "2026-09-05T14:51Z", band: 2m, mode: SSB, call: G4XXX,  rst: 59, serial: "006", locator: IO91WM }
+      - { time: "2026-09-05T15:04Z", band: 2m, mode: SSB, call: IK2XXX, rst: 59, serial: "007" } # no locator received
+
+    expected:
+      # Square centres (latitude, longitude, decimal degrees):
+      #   JN47QK  47.437500 N    9.375000 E   <- me
+      #   JN48OM  48.520833 N    9.208333 E
+      #   JN18DX  48.979167 N    2.291667 E
+      #   JN88ED  48.145833 N   16.375000 E
+      #   IO91WM  51.520833 N   -0.125000 E
+      #
+      #   call        square    angle (deg)   km         points
+      #   HB9AA       JN47QK     0.000000       0.000      1    same square: 0 truncates to 0, +1
+      #   DL1ABC      JN48OM     1.089062     121.104    122
+      #   F5XXX       JN18DX     4.963639     551.957    552
+      #   OE1XXX      JN88ED     4.754118     528.658    529
+      #   DL1ABC/P    JN48OM     -             -           0    duplicate, see below
+      #   G4XXX       IO91WM     7.391828     821.971    822
+      #   IK2XXX      -          -             -           0    no locator: the exchange is
+      #                                                         incomplete, so this is not a
+      #                                                         contest QSO at all
+      #
+      #   sum      1 + 122 + 552 + 529 + 822                = 2026
+      #   mults    none — this contest has none
+      #   score    sum(qso_points)                          = 2026
+      #
+      # Four things this vector is here to pin down:
+      #   1. HB9AA in my own square scores 1, not 0. The "+1 km" is not a
+      #      rounding convenience, it is what keeps a same-square contact from
+      #      being worthless, and it is the only part of the formula a
+      #      floating-point implementation cannot get wrong by a hair.
+      #   2. DL1ABC/P is a duplicate of DL1ABC although the string differs AND
+      #      the mode differs. Two separate rules do that: `mode` is not in the
+      #      dupe key (this is the only multi-mode contest of the six, so
+      #      dropping it is a statement rather than a constant), and the key is
+      #      `qso.dupe_call`, the NORMALISED callsign — the sponsor defines
+      #      that a prefix or suffix makes no different call sign. Written with
+      #      a suffix here on purpose: with a raw string key this line would
+      #      score 745 points and the total would be wrong by that much.
+      #   3. IK2XXX scores nothing AND is not a valid QSO. A received element
+      #      that the sender's exchange branch declares — and this document has
+      #      one unconditional branch carrying the locator — invalidates the
+      #      contact when it is missing. A failed derivation would not have.
+      #      No `qso_valid` entry is needed for it.
+      #   4. Every other line is a floating-point result a second implementation
+      #      has to reproduce to the kilometre. That is what pinning the
+      #      contract is for: without the pinned constant, the pinned geometry
+      #      and the pinned rounding, three of these five numbers can move.
+      qso_points: 2026
+      multipliers: 0
+      claimed_score: 2026
+
+  # Case B — a British entrant in IO91WM, the same document. Nothing else
+  # changes: same contest, same rules, same five squares on the other side.
+  # A second case is not ceremony here — every point in case A could equally
+  # have come from a constant table, and only a second home square shows that
+  # it does not.
+  - operator:
+      call: G4ZZZ
+      category: so-lp
+      locator: IO91WM
+
+    log:
+      - { time: "2026-09-05T14:03Z", band: 2m, mode: SSB, call: HB9HIL, rst: 59, serial: "001", locator: JN47QK }
+      - { time: "2026-09-05T14:12Z", band: 2m, mode: SSB, call: F5XXX,  rst: 59, serial: "002", locator: JN18DX }
+      - { time: "2026-09-05T14:21Z", band: 2m, mode: CW,  call: DL1ABC, rst: 599, serial: "003", locator: JN48OM }
+      - { time: "2026-09-05T14:33Z", band: 2m, mode: SSB, call: G4XXX,  rst: 59, serial: "004", locator: IO91WM }
+      - { time: "2026-09-05T14:47Z", band: 2m, mode: SSB, call: OE1XXX, rst: 59, serial: "005", locator: JN88ED }
+
+    expected:
+      #   call     square    angle (deg)    km          points
+      #   HB9HIL   JN47QK     7.391828      821.971      822
+      #   F5XXX    JN18DX     2.974182      330.729      331
+      #   DL1ABC   JN48OM     6.698585      744.883      745
+      #   G4XXX    IO91WM     0.000000        0.000        1    my own square
+      #   OE1XXX   JN88ED    11.136862     1238.419     1239
+      #
+      #   sum      822 + 331 + 745 + 1 + 1239               = 3138
+      #   score    sum(qso_points)                          = 3138
+      #
+      # Three things only this case can show:
+      #   1. HB9HIL/JN47QK is worth 822 here and G4XXX/IO91WM was worth 822 in
+      #      case A — the same pair of squares from both ends. The distance is
+      #      symmetric, and that is a property a wrong implementation can lose.
+      #   2. The same five squares yield five different numbers than in case A.
+      #      If `me.locator` were ignored — the single most likely bug in an
+      #      implementation of this contest — case A alone would still pass.
+      #   3. The "+1 for my own square" rule fires on a different square. It is
+      #      about the ENTRANT'S square, not about a fixed one.
+      #
+      # Deliberately no duplicate and no missing locator here: case A already
+      # pins both, and a conformance case should prove what only it can.
+      qso_points: 3138
+      multipliers: 0
+      claimed_score: 3138

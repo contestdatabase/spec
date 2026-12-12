@@ -1,0 +1,14 @@
+# Test vectors for normalize_call, contract 1. Rules: normalize_call.md.
+primitive: normalize_call
+version: "1"
+vectors:
+  - { id: "1", args: ["S50AAA"], expect: "S50AAA", checks: "Rule 4, nothing to do" }
+  - { id: "2", args: ["S50AAA/P"], expect: "S50AAA", checks: "Rule 2, from the rule text" }
+  - { id: "3", args: ["DL/S50AAA"], expect: "S50AAA", checks: "Rule 3, from the rule text" }
+  - { id: "4", args: ["DL/S50AAA/P"], expect: "S50AAA", checks: "Rules 2 and 3 together" }
+  - { id: "5", args: ["DL1ABC/P"], expect: "DL1ABC", checks: "Rule 2" }
+  - { id: "6", args: ["W1AW/4"], expect: "W1AW", checks: "Rule 2, digit suffix" }
+  - { id: "7", args: ["HB9HIL/MM"], expect: "HB9HIL", checks: "Rule 2, two-character suffix" }
+  - { id: "8", args: ["s50aaa/p"], expect: "S50AAA", checks: "Rule 6" }
+  - { id: "9", args: ["DL/PA"], expect: "DL/PA", checks: "Rule 5, no recognisable callsign" }
+  - { id: "10", args: ["W1AW/K5ZD"], expect: "W1AW/K5ZD", checks: "Rule 5, two complete callsigns" }

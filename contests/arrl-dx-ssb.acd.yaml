@@ -1,0 +1,477 @@
+# ARRL International DX Contest, Phone — ACD test document
+#
+# Source: https://contests.arrl.org/ContestRules/DX-Rules.pdf, Version 2.0.
+# References like (2.3) and (HCAT.4.3.2) point at that document; the general
+# sections (OPRG, STTN, PROH, LGCK) are ARRL-wide and apply on top, the same
+# way Helvetia's chapter 1 applies on top of chapter 2.
+#
+# Phone, not CW: the two weekends are two separate contests with two Cabrillo
+# names out of one rules text; each document describes exactly one contest, so
+# a rulebook covering two of them is described by two separate documents
+# rather than one with a variant.
+
+acd: "0.1"
+version: 1 # acd:265dbf0f-87d2-4844-ae34-080f56b1a5d5@1
+status: draft
+
+identity:
+  uuid: 265dbf0f-87d2-4844-ae34-080f56b1a5d5
+  # The human handle, in ACD's own namespace. Not a Cabrillo or ADIF name:
+  # this contest has neither in one case and both in another, so neither can
+  # be the handle. Stable for the life of the contest; the uuid stays the
+  # identifier a consumer pins.
+  slug: arrl-dx-ssb
+  name: "ARRL International DX Contest, Phone"
+  sponsor: "ARRL"
+  cabrillo_name: ARRL-DX-SSB
+  log_format: cabrillo
+  # ADIF's description is "ARRL International DX Contest (Phone)", with
+  # ARRL-DX-CW as a separate entry and no parent "ARRL-DX". Cabrillo does the
+  # same. Every contest stands alone — no `extends`, and no shared grouping
+  # key either, so drift between the two documents is not machine-findable.
+  adif_contest_id: ARRL-DX-SSB
+  rules_url: https://contests.arrl.org/ContestRules/DX-Rules.pdf
+  rules_language: en
+
+schedule:
+  # Phone is the first full weekend in March; 0000 UTC Saturday through 2359
+  # UTC Sunday. The CW leg is the third full weekend in February and is a
+  # different document — only `recurrence`, `name`, `cabrillo_name` and the
+  # mode differ.
+  recurrence: "first full weekend of March"
+  window:
+    start: { weekday: saturday, time: "00:00" }
+    end: { weekday: sunday, time: "23:59" }
+    duration: PT48H
+    timezone: UTC
+
+operating:
+  # (2.1): 1.8, 3.5, 7, 14, 21, 28 MHz.
+  bands: [160m, 80m, 40m, 20m, 15m, 10m]
+  band_plan: "IARU contest segments"
+  # (2.4): Phone only during the Phone weekend.
+  modes: [SSB]
+
+power_classes:
+  # (category table, footnotes 1-3). Note the low-power limit: 100 W, the
+  # same as CQ's, while Helvetia's high power is 1000 W and CQ's is 1500 W —
+  # the class names travel between contests, the numbers behind them do not.
+  #
+  # High power is not actually a fixed number: "1500 watts PEP output or the
+  # maximum allowable power level established by the national licensing
+  # authority, whichever is less". The lookup table carries the contest's own
+  # ceiling; the national one is outside any contest document.
+  high: { max_watts: 1500 }
+  low: { max_watts: 100 }
+  qrp: { max_watts: 5 }
+
+categories:
+  # (3, HCAT.1-4). `expand` — written out this is 46 entries.
+  #
+  # Unlimited is Cabrillo's ASSISTED axis under a different name: ARRL folds it
+  # into the operator category ("Single Operator Unlimited"), Cabrillo keeps
+  # CATEGORY-ASSISTED separate. SOU is `operator: single-op` plus
+  # `assisted: true` and not an operator value of its own. What each ranking
+  # may actually use is a constraint, below.
+  #
+  # Checklog is left out. It is a Cabrillo CATEGORY-OPERATOR value and a real
+  # entry type, but it produces no score, and no document in this repo carries
+  # one — the gap is older than this contest and not specific to it.
+  - id: so-{power}-{band}
+    label: "Single Operator {band} {power}"
+    operator: single-op
+    band: "{band}"
+    mode: ssb
+    assisted: false
+    expand:
+      power: [high, low, qrp]
+      band: [all, 160m, 80m, 40m, 20m, 15m, 10m]
+
+  - id: sou-{power}-{band}
+    label: "Single Operator Unlimited {band} {power}"
+    operator: single-op
+    band: "{band}"
+    mode: ssb
+    assisted: true
+    expand:
+      power: [high, low, qrp]
+      band: [all, 160m, 80m, 40m, 20m, 15m, 10m]
+
+  - id: ms-{power}
+    label: "Multioperator Single Transmitter {power}"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: one
+    assisted: true # (HCAT.4.1): every multioperator class is assisted
+    expand: { power: [high, low] } # (HCAT.4.2.3): no QRP
+
+  - id: m2
+    label: "Multioperator Two Transmitter"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: two
+    power: high
+    assisted: true
+
+  - id: mm
+    label: "Multioperator Multitransmitter"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: unlimited
+    power: high
+    assisted: true
+
+# "W/VE station" is a term the rules give a name and then use in four places —
+# who may work whom (2.3), who sends what (4.2), what counts as a multiplier
+# (5.2.2 vs 5.2.3), and once more as a property of the entrant. Writing the
+# membership test out at each of them is the same definition four times, and
+# it drifts.
+#
+# It is NOT a `derive`: that field stays exactly one primitive call. A named
+# expression is compatible with "declarative, never executive" because it gives
+# the language no new capability — the same test may already stand in any
+# `when`. It just stops being anonymous.
+#
+# The set itself needs no dataset: the glossary definition — US and DC without
+# Alaska and Hawaii, Canada without St Paul and Sable — is exactly the two
+# cty.dat entities K and VE, because everything it carves out is already a DXCC
+# entity of its own.
+#
+# This name is document-local. ARRL Sweepstakes uses the very same term for a
+# DIFFERENT set — KH6 is DX here (5.2.3.1) and a full entrant there — same
+# sponsor, same glossary. A shared definitions collection would silently have
+# done the wrong thing.
+definitions:
+  wve:
+    applies_to: [me, worked]
+    expr: "dxcc in ['K', 'VE']"
+
+exchange:
+  # (4.2.1 / 4.2.2): W/VE stations send a signal report and their state or
+  # province, DX stations send a signal report and their power. Same shape as
+  # Helvetia — the condition is written from the sender's point of view — but
+  # this is the first contest where both branches carry a different element
+  # *type*, and where the branch also decides what counts as a multiplier.
+  - when: sender.wve
+    send:
+      - { name: rs, type: rst }
+      - { name: location, type: enum, vocabulary: arrl-mults }
+  - else:
+      send:
+        - { name: rs, type: rst }
+        # "power as a number or abbreviation" (4.2.2) — the worked example in
+        # the rules literally answers "59 KW". An element has exactly ONE type
+        # and the sponsor allows both, so the type is `string`.
+        # `text_values: [KW]` is gone: it was a union type for a value nothing
+        # reads, and it never answered the only question that matters ("is KW
+        # 1000 or 1500?"). ADIF makes the same call — TX_PWR is a Number in
+        # watts, and there is no text power field anywhere. `unit` stays,
+        # informative. If anything ever scores this, the answer is a named
+        # `derive` into `qso.*`, not a wider type.
+        - { name: power, type: string, unit: watts }
+
+scoring:
+  score_type: claimed
+
+  reference_data:
+    - { name: cty, version: cty-3501 } # AD1C — DXCC entity
+    # (4.2.1, 5.2.3): the ARRL Contest Multipliers List — the 48 contiguous
+    # states, DC, the Canadian provinces and territories, and Labrador as a
+    # separate entity "by reason of tradition" although VO1 and VO2 are
+    # officially one province. Same shape as CQ WW's own country list: a
+    # contest-specific list whose publisher does not version it.
+    - { name: arrl-mults, version: "2024" }
+
+  derive:
+    # Exactly one primitive call, as everywhere. `worked.wve` used to sit here
+    # and is now a `definitions` entry at the top of the document.
+    worked.dxcc: resolve_country(worked.call, cty)
+
+  # A logged contact can fail to be a contest QSO at all. This is not "0
+  # points" — CQ WW's own-country contact scores 0 and still gives a
+  # multiplier. Here the contact scores nothing, gives nothing, and is not
+  # even a duplicate candidate, yet it stays in the log (HCAT.3.5 says so
+  # outright for the off-band case).
+  #
+  # A list of REQUIREMENTS, all of which must hold; order carries no meaning,
+  # unlike `qso_points`. `reason` is mandatory in every entry, because the
+  # yield of an engine is the reason, not the number.
+  qso_valid:
+    - when: worked.wve != me.wve
+      reason: "W/VE stations may only contact DX stations, and vice versa (2.3)"
+    - when: me.band == 'all' or band == me.band
+      reason: "a single-band entry scores only its band of entry (HCAT.3.5)"
+
+  # (2.2): contact each station only once per band. `mode` is left out of the
+  # key on purpose — the contest is single-mode, so carrying it would be a
+  # constant, and the honest key is the one the rule states.
+  # Dupe keys are PATHS. `worked.call` is the station worked; plain string
+  # comparison, since ARRL DX declares no normalisation.
+  dupe: [worked.call, band]
+
+  # (5.1): three points, every contact, no exceptions. The degenerate case of
+  # the ordered list, the same way CQ WW's exchange is the degenerate case of
+  # the branch list. After WPX's seven-entry table this is a useful control:
+  # the ordered-list container costs nothing when there is nothing to order.
+  qso_points:
+    - else: 3
+
+  multipliers:
+    # (5.2). This is the break. The contest does not have one multiplier
+    # definition with an exception, it has *two*, and which one is live depends
+    # on which side of the contest the entrant is on. Nothing in the model
+    # selects between multiplier sources.
+    #
+    # A `when` per source is needed here. CQ WW could live without it — the
+    # maritime-mobile exception was simply inexpressible and the document said
+    # so. Here the whole block is wrong without it: a DX entrant would collect
+    # K and VE as DXCC multipliers on top of the states.
+    #
+    # Both entries carry a `when` even though the second one would otherwise
+    # fall out by itself (a W/VE entrant never receives a location, so the
+    # source would be absent and contribute nothing). A value that is
+    # deliberately not meant to count must be written down rather than left to
+    # fall out of an absent source.
+    - source: worked.dxcc # (5.2.2): W/VE count DXCC entities
+      scope: per_band
+      when: me.wve and not (is_maritime_mobile(worked.call) or is_aeronautical_mobile(worked.call))
+    - source: received.location # (5.2.3): DX count states and provinces
+      scope: per_band
+      when: not me.wve
+    # (OPRG.5.1): "contacts with aeronautical mobile and maritime mobile
+    # stations outside the US and Canada count for contact credit only" — three
+    # points, no multiplier. Second contest to need this per-source `when`
+    # shape, and stricter than CQ WW's, which still allowed the zone.
+    # It can only ever fire for a W/VE entrant: for a DX entrant such a station
+    # is itself DX, so 2.3 has already invalidated the contact.
+
+  # (5.3)
+  formula: sum(qso_points) * count(multipliers)
+
+constraints:
+  # (1.1): "There are no operating time restrictions in any category." Stated
+  # explicitly by the sponsor, expressed here by the absence of an
+  # `operating_time` entry. Worth noting that the absence is deliberate: three
+  # contests, three different time regimes, and this one has none.
+
+  # (OPRG.6, category table footnote 4): one signal per band, always,
+  # regardless of category — including Multitransmitter (HCAT.4.4.1).
+  - type: signal_limit
+    max_signals: 1
+    scope: per_band
+
+  # (HCAT.1.2, HCAT.2.3, HCAT.4.2.1): one signal at a time for every single
+  # operator and for Multi-Single. Selecting by dimension rather than by id —
+  # `transmitters: one` is what the rule actually says, and it keeps working
+  # if a power class is added.
+  - type: signal_limit
+    applies_to: { operator: single-op }
+    max_signals: 1
+    scope: per_station
+    note: "a transmission on a spotting network does not count (HCAT.2.3)"
+  - type: signal_limit
+    applies_to: { transmitters: one }
+    max_signals: 1
+    scope: per_station
+
+  # (HCAT.4.3.1): two signals, and the per-band limit above already forces
+  # them onto different bands.
+  - type: signal_limit
+    applies_to: { transmitters: two }
+    max_signals: 2
+    scope: per_station
+
+  # (6.1, HCAT.4.2.2): ten band changes per clock hour. "Clock Hour" is
+  # defined in the glossary — zero to 59 minutes on the clock, not any 60
+  # consecutive minutes — which is why this is `clock` and CQ WW's is
+  # `unspecified`. ARRL also defines what a band change *is* (two consecutive
+  # contacts on different bands); the catalogue has no place for that and it
+  # is not a per-document question.
+  - type: band_change_rate
+    applies_to: { transmitters: one }
+    max_changes: 10
+    window: PT1H
+    window_type: clock
+
+  # (6.1, HCAT.4.3.2): six per clock hour per transmitter, and unused changes
+  # may not be transferred between transmitters.
+  - type: band_change_rate
+    applies_to: { transmitters: two }
+    max_changes: 6
+    window: PT1H
+    window_type: clock
+    per_transmitter: true
+
+  # (HCAT.1.1, HCAT.3.2.1): the non-assisted rankings.
+  # A permission has three values, not two.
+  - type: qso_alerting
+    applies_to: { assisted: false }
+    permission: forbidden
+  # (HCAT.2.1, HCAT.3.2.2, HCAT.4.1): the assisted ones, single and multi.
+  # `restricted`, not `permitted`: the two qualifications below mean this is
+  # neither wholly allowed nor wholly forbidden, and a logging program must not
+  # offer the feature without showing the note.
+  - type: qso_alerting
+    applies_to: { assisted: true }
+    permission: restricted
+    note: >-
+      only from sources within the station's circle or open to the general
+      public (HCAT.2.1); assistance may not be used to convey receipt or
+      non-receipt of any required element of a contact (glossary). Neither
+      qualification fits `allowed: bool`, so both stay prose here.
+
+  # (STTN.2): all transmitters and receivers inside one 500 m circle, antennas
+  # excluded. The same number WPX uses, independently arrived at.
+  - type: station_extent
+    max_diameter_m: 500
+
+  # (OPRG.4, STTN.3): a contact may be initiated by remote control, but a
+  # receiving installation outside the circle is prohibited.
+  - type: remote
+    permission: permitted
+    receivers_offsite: false
+
+  # (HCAT.4.3.4, ELOG.5)
+  - type: required_log_fields
+    applies_to: { transmitters: two }
+    fields: [transmitter]
+
+  # (PROH.3): confirming a contact after the fact by any non-amateur-radio
+  # means is prohibited conduct.
+  - type: post_contest_correction
+    permission: forbidden
+
+  # Not written down, on purpose: `self_spotting`. ARRL DX does not regulate
+  # it. The glossary only says that generating spots is not itself receiving
+  # assistance, which is a different statement. An absent constraint means the
+  # rules are silent, not that the thing is permitted.
+
+overlays:
+  - id: limited-antennas
+    label: "Limited Antennas"
+    # An overlay carries the same selector a constraint does. This one is for
+    # single operators only (HCAT.1.4, HCAT.2.5, HCAT.3.4).
+    applies_to: { operator: single-op }
+    # An overlay `id` is free ACD vocabulary, exactly like a category id, and
+    # `native_token` says what goes into the submission. There is NO
+    # `native_token` here, checked directly: Cabrillo's CATEGORY-OVERLAY list
+    # is CLASSIC, ROOKIE, TB-WIRES, YOUTH, NOVICE-TECH, YL, and ARRL's own
+    # rules describe Limited Antennas three times (HCAT.1.4, HCAT.2.5,
+    # HCAT.3.4) without ever naming a value. The gap is between sponsor and
+    # header spec. An absent `native_token` is a true statement about the
+    # world, and better than an invented LIMITED-ANTENNAS that a log robot
+    # would reject.
+    # (Cabrillo does have LIMITED/UNLIMITED — on CATEGORY-TRANSMITTER, another
+    # field entirely.)
+
+    constraints:
+      - type: antenna
+        description: >-
+          single-element antennas only — a single vertical, end-fed wire, or a
+          single dipole no more than 50 feet above ground at its highest point;
+          multiband verticals and fan or trap dipoles are allowed
+
+operator_profile:
+  # A mandatory field whose obligation depends on another field. A W/VE
+  # entrant must declare a location and never sends power; a DX entrant is the
+  # exact mirror. Both stood at `required: false`, which was wrong in both
+  # directions — a log program could not tell the operator which field it
+  # needs, and the engine could not validate its own input.
+  #
+  # `required_when` takes a boolean expression and may read ONLY the fixed core
+  # (`me.call`, `me.category`, `me.overlays`), the derived location fields and
+  # `definitions` — never another declared profile field. That rules out cycles
+  # by construction: `wve` is a definition over `dxcc`, `dxcc` comes from
+  # `call`, and `call` is core, so the condition is answerable before any
+  # declared field is filled in.
+  #
+  # `wve` itself is gone from this block: it stood here AND was derived a
+  # second time for `worked.*`, which is precisely the duplication that
+  # `definitions` removed. It is now one entry with `applies_to: [me, worked]`.
+  - name: location
+    type: enum
+    vocabulary: arrl-mults
+    required_when: "me.wve"
+    used_for: exchange
+  - name: power
+    type: string
+    unit: watts
+    required_when: "not me.wve"
+    used_for: exchange
+
+primitives:
+  # Objects with a mandatory `version`.
+  - { name: resolve_country, version: "1" }
+  - { name: is_maritime_mobile, version: "1" } # already needed by cq-ww-ssb
+  - { name: is_aeronautical_mobile, version: "1" } # (OPRG.5.1): ARRL names both
+
+# Two cases, not one. Every earlier document could prove itself with a single
+# hand-computed vector because the scoring did not depend on who was scoring.
+# Here it does: a DX entrant and a W/VE entrant run through two different
+# multiplier definitions out of the same document, and one vector can only
+# ever exercise one of them. Gate 3 would pass a document whose other half is
+# nonsense.
+conformance:
+  # Two cases were already right here, and the rule says so statically —
+  # `scoring` reads `me.wve` and `me.band`, so one case is not enough and the
+  # two profiles must differ in a field it reads. They differ in `me.wve`,
+  # which is the field both multiplier sources branch on.
+  # `wve` below is the value of the `definitions` entry written out, the same
+  # way `dxcc` is written out: so the vector can be recomputed without cty.dat.
+  # The power element is a `string`, so the values are quoted.
+  #
+  # Case A — the entrant is DX. Multipliers are states and provinces.
+  - operator:
+      call: HB9HIL
+      category: so-high-all
+      # derived, written out so the vector can be recomputed without cty.dat
+      dxcc: HB
+      wve: false
+      power: "1000"
+    log:
+      - { time: "2026-03-07T00:02Z", band: 20m, mode: SSB, call: W1AW, rs: 59, location: CT } # 3
+      - { time: "2026-03-07T00:08Z", band: 20m, mode: SSB, call: K5ZD, rs: 59, location: MA } # 3
+      - { time: "2026-03-07T00:14Z", band: 20m, mode: SSB, call: VE3EJ, rs: 59, location: ON } # 3
+      - { time: "2026-03-07T00:21Z", band: 40m, mode: SSB, call: W1AW, rs: 59, location: CT } # 3, other band
+      - { time: "2026-03-07T00:27Z", band: 40m, mode: SSB, call: KH6XX, rs: 59, power: "100" } # invalid: DX/DX
+      - { time: "2026-03-07T00:33Z", band: 20m, mode: SSB, call: W1AW, rs: 59, location: CT } # dupe
+    expected:
+      # Computed by hand from the rules.
+      #   valid QSO   4 of 6 (one DX/DX contact, one duplicate)
+      #   points      4 x 3                                     = 12
+      #   mults       20m {CT, MA, ON} = 3, 40m {CT} = 1         =  4
+      #   score       12 * 4                                     = 48
+      # `worked.dxcc` stays silent throughout — its `when` is false for a DX
+      # entrant. That is the half this case cannot prove.
+      qso_points: 12
+      multipliers: 4
+      claimed_score: 48
+
+  # Case B — the entrant is W/VE. Multipliers are DXCC entities, and the
+  # maritime-mobile exception can fire, which it never can in case A.
+  - operator:
+      call: W1AW
+      category: so-high-all
+      dxcc: K
+      wve: true
+      location: CT
+    log:
+      - { time: "2026-03-07T00:02Z", band: 20m, mode: SSB, call: HB9HIL, rs: 59, power: "1000" } # 3
+      - { time: "2026-03-07T00:07Z", band: 20m, mode: SSB, call: DL1ABC, rs: 59, power: "100" } # 3
+      - { time: "2026-03-07T00:12Z", band: 20m, mode: SSB, call: KH6XX, rs: 59, power: "500" } # 3, KH6 is DX (5.2.3.1)
+      - { time: "2026-03-07T00:18Z", band: 40m, mode: SSB, call: HB9HIL, rs: 59, power: "1000" } # 3, other band
+      - { time: "2026-03-07T00:25Z", band: 40m, mode: SSB, call: OH2XX/MM, rs: 59, power: "100" } # 3, no multiplier
+      - { time: "2026-03-07T00:31Z", band: 20m, mode: SSB, call: K5ZD, rs: 59, location: MA } # invalid: W/VE-W/VE
+      - { time: "2026-03-07T00:37Z", band: 20m, mode: SSB, call: HB9HIL, rs: 59, power: "1000" } # dupe
+    expected:
+      #   valid QSO   5 of 7 (one W/VE-W/VE contact, one duplicate)
+      #   points      5 x 3                                     = 15
+      #   mults       20m {HB, DL, KH6} = 3, 40m {HB} = 1        =  4
+      #               OH2XX/MM pays 3 points and no multiplier
+      #   score       15 * 4                                     = 60
+      qso_points: 15
+      multipliers: 4
+      claimed_score: 60

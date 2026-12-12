@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.contestdatabase.org/0.1/vectors.schema.json",
+  "title": "ACD primitive test vectors 0.1",
+  "description": "The machine-readable test vectors of one primitive contract. An implementation that uses the primitive must reproduce every vector exactly.",
+  "type": "object",
+  "required": ["primitive", "version", "vectors"],
+  "additionalProperties": false,
+  "properties": {
+    "primitive": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "version": { "type": "string" },
+    "datasets": {
+      "description": "Which version of each dataset the vectors were written against: dataset name to pinned version, as in scoring.reference_data.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "args", "expect", "checks"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Stable within the file; the contract text refers to vectors by it.", "type": "string" },
+          "args": { "type": "array", "items": { "$ref": "#/$defs/arg" } },
+          "expect": { "$ref": "#/$defs/result" },
+          "checks": { "description": "Which rule of the contract this vector exercises.", "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "absent": {
+      "type": "object",
+      "required": ["absent"],
+      "additionalProperties": false,
+      "properties": { "absent": { "const": true } }
+    },
+    "arg": {
+      "oneOf": [
+        { "type": "string" },
+        { "$ref": "#/$defs/absent" },
+        {
+          "description": "A dataset argument, by name. Its version is pinned in the top-level `datasets`.",
+          "type": "object",
+          "required": ["dataset"],
+          "additionalProperties": false,
+          "properties": { "dataset": { "type": "string" } }
+        }
+      ]
+    },
+    "result": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "$ref": "#/$defs/absent" },
+        {
+          "description": "The third truth value of the condition grammar.",
+          "type": "object",
+          "required": ["unknown"],
+          "additionalProperties": false,
+          "properties": { "unknown": { "const": true } }
+        }
+      ]
+    }
+  }
+}

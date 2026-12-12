@@ -1,0 +1,389 @@
+# CQ World Wide DX Contest, SSB — ACD contest definition
+#
+# Source: https://cqww.com/rules.htm, rules as published for 2025.
+# References like (points) point at the section of that page.
+#
+# Control group: the five-block model was implicitly designed around this
+# contest, so what still breaks here is the interesting part.
+
+acd: "0.1"
+version: 1 # acd:9f2b6d41-7c33-4a8e-b5d0-1e8a7c4f2b90@1
+status: draft
+
+identity:
+  # The uuid is the identifier, `name` is a label that may change.
+  uuid: 9f2b6d41-7c33-4a8e-b5d0-1e8a7c4f2b90
+  # The human handle, in ACD's own namespace. Not a Cabrillo or ADIF name:
+  # this contest has neither in one case and both in another, so neither can
+  # be the handle. Stable for the life of the contest; the uuid stays the
+  # identifier a consumer pins.
+  slug: cq-ww-ssb
+  name: "CQ World Wide DX Contest, SSB"
+  sponsor: "CQ Magazine"
+  cabrillo_name: CQ-WW-SSB
+  log_format: cabrillo
+  # ADIF description "CQ WW DX Contest (SSB)". ADIF lists CQ-WW-CW
+  # separately and has no parent "CQ-WW" — a third independent standard
+  # after Cabrillo and this format to treat the modes as separate contests.
+  adif_contest_id: CQ-WW-SSB
+  rules_url: https://cqww.com/rules.htm
+  rules_language: en
+
+schedule:
+  # 00:00:00 UTC Saturday to 23:59:59 UTC Sunday, last full weekend
+  # of October. 48 hours, unlike Helvetia's 24.
+  recurrence: "last full weekend of October"
+  window:
+    start: { weekday: saturday, time: "00:00" }
+    end: { weekday: sunday, time: "23:59" }
+    duration: PT48H
+    timezone: UTC
+
+operating:
+  # 1.8, 3.5, 7, 14, 21, 28 MHz. No WARC bands.
+  bands: [160m, 80m, 40m, 20m, 15m, 10m]
+  band_plan: "IARU contest segments"
+  modes: [SSB]
+
+power_classes:
+  # (categories): 1500 W, not Helvetia's 1000 W. The class names are
+  # shared across contests, the limits behind them are not.
+  high: { max_watts: 1500 }
+  low: { max_watts: 100 }
+  qrp: { max_watts: 5 }
+
+categories:
+  # (categories). This contest cannot be enumerated the way Helvetia
+  # was. Single Operator alone is 3 power levels x 2 assisted states x
+  # (1 all-band + 6 single-band) = 42 entries. Written out by hand that is
+  # unreadable and unmaintainable, and the combinatorial structure — which is
+  # the actual content — disappears into the repetition.
+  #
+  # `expand`, a cross product over one or more dimensions, with
+  # `{dimension}` templating in `id`, `label` and any dimension value.
+  # Expansion runs BEFORE every other check, so the ids below really exist by
+  # the time a selector or a `by_category` map is validated. Declaration order
+  # fixes the order, first key varying slowest. No `except` — a hole in a cross
+  # product is written as a shorter list.
+  - id: so-{power}-ab
+    label: "Single Operator All Band {power}"
+    operator: single-op
+    band: all
+    mode: ssb
+    assisted: false # a ranking dimension only, Cabrillo CATEGORY-ASSISTED.
+    # What an assisted entry may actually use is a constraint, see below.
+    expand: { power: [high, low, qrp] }
+
+  - id: so-{power}-{band}
+    label: "Single Operator Single Band {band} {power}"
+    operator: single-op
+    band: "{band}"
+    mode: ssb
+    assisted: false
+    expand:
+      power: [high, low, qrp]
+      band: [160m, 80m, 40m, 20m, 15m, 10m]
+
+  - id: soa-{power}-ab
+    label: "Single Operator Assisted All Band {power}"
+    operator: single-op
+    band: all
+    mode: ssb
+    assisted: true
+    expand: { power: [high, low, qrp] }
+
+  - id: soa-{power}-{band}
+    label: "Single Operator Assisted Single Band {band} {power}"
+    operator: single-op
+    band: "{band}"
+    mode: ssb
+    assisted: true
+    expand:
+      power: [high, low, qrp]
+      band: [160m, 80m, 40m, 20m, 15m, 10m]
+
+  - id: ms-{power}
+    label: "Multi-Operator Single Transmitter {power}"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: one # Cabrillo CATEGORY-TRANSMITTER
+    expand: { power: [high, low] }
+
+  - id: m2
+    label: "Multi-Operator Two Transmitter"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: two
+    power: high # high power only
+
+  - id: mm
+    label: "Multi-Operator Multi-Transmitter"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: unlimited
+    power: high
+
+  - id: md
+    label: "Multi-Operator Distributed"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: unlimited
+    station: distributed
+    power: high
+    # Six signals from different locations within one DXCC entity and
+    # zone. `distributed` is a CATEGORY-STATION value, verified against the
+    # Cabrillo v3 header spec, so this is its own dimension and not a
+    # transmitter class. The constraints below select on it.
+
+exchange:
+  # (exchange): RS report plus CQ zone. No condition — every station sends
+  # the same thing. This is the degenerate case of the branch list introduced
+  # for Helvetia: one branch, no `when`. No new construct needed.
+  - send:
+      - { name: rs, type: rst } # `rst` adapts to the mode: 59 on SSB, 599 on CW
+      - { name: zone, type: enum, vocabulary: cq-zones }
+
+scoring:
+  score_type: claimed
+
+  reference_data:
+    - { name: cty, version: cty-3501 } # AD1C, for continent
+    - { name: cq-zones, version: "cq-waz-40" } # the 40 CQ zones, an external standard
+    # (multipliers): "DXCC entity list, WAE multiplier list plus IG9/IH9".
+    # This is a third list, not the DXCC list, and it is what "country" means
+    # everywhere in this contest — for the multiplier and for the 0-point rule.
+    # CQ publishes it only as that one sentence of prose, so the pin goes on
+    # the artifact that actually carries the list, not on the prose.
+    # cty.dat has carried the distinction all along: an entry whose primary
+    # prefix starts with `*` is valid for CQ WW and WAE only (`*IG9` for
+    # African Italy is the maintainer's own example), and the file is serially
+    # versioned. The list is not unversioned — it is versioned somewhere else
+    # than one looks.
+    - { name: cqww-countries, version: cty-3501 }
+
+  derive:
+    # Two datasets can now answer "which country", so a primitive has to
+    # name the one it resolves against. Helvetia had exactly one and the
+    # binding could stay implicit.
+    worked.cont: resolve_continent(worked.call, cty)
+    worked.country: resolve_country(worked.call, cqww-countries)
+
+  # Dupe keys are paths. Plain string comparison, no normalisation —
+  # CQ WW declares none.
+  dupe: [worked.call, band, mode]
+
+  qso_points:
+    # (points). Order is load-bearing, first match wins.
+    # Same country has to be tested first: it also satisfies "same continent",
+    # so putting the 1-pointer above it would silently pay for every domestic
+    # contact.
+    # Interpretation, flagged as one. The rules say "contacts between
+    # stations in the same country" in the points section while naming the
+    # three lists only in the multiplier section. Whether mainland Italy
+    # working IT9 scores 0 or 1 is answered by neither the rules text, the
+    # FAQ, nor any traceable committee ruling — checked, not assumed.
+    # Reading taken here: "country" means the same list in both places,
+    # because otherwise one word means two things in one rulebook. The
+    # document is unambiguous either way — `worked.country` resolves against
+    # a named dataset — which is exactly why the note is mandatory: a
+    # document that silently settles a contested reading looks like a
+    # transcription and is an interpretation.
+    - when: worked.country == me.country
+      then: 0
+      note: "interpretation: 'same country' read against cqww-countries, as in the multiplier section"
+    - when: worked.cont != me.cont
+      then: 3
+    # Within North America, same-continent contacts are worth 2, not 1.
+    # Reaching this line already means same continent, so testing `me.cont`
+    # is enough.
+    - when: me.cont == 'NA'
+      then: 2
+    - else: 1
+
+  multipliers:
+    # (multipliers): zones and countries, both per band, summed.
+    # The zone is received, the country is derived — the same asymmetry
+    # Helvetia showed with canton vs. DXCC.
+    - { source: received.zone, scope: per_band }
+    # "maritime mobile stations count only for a zone multiplier" — the
+    # contact contributes to the zone source and not to the country one.
+    # A `when` per source, mirroring qso_points. This is not the absent-value
+    # case: the country is known, it must still be ignored.
+    - source: worked.country
+      scope: per_band
+      when: not is_maritime_mobile(worked.call)
+
+  # (scoring): total QSO points x (zones + countries).
+  # A 0-point contact still contributes multipliers — the two are independent,
+  # which the model already handles.
+  formula: sum(qso_points) * count(multipliers)
+
+constraints:
+  # Catalogue form.
+  #
+  # `assisted` is a ranking dimension AND a permission rule, and the two are
+  # stated separately. The category says which ranking an entry appears in;
+  # these two entries say what it may use. Without them a logger would have
+  # to know what "assisted" means — domain knowledge outside the document.
+  # A permission has three values, not two.
+  - type: qso_alerting
+    applies_to: { assisted: false }
+    permission: forbidden
+  - type: qso_alerting
+    applies_to: { assisted: true }
+    permission: permitted
+
+  - type: signal_limit
+    max_signals: 1
+    # "only one signal on a band is allowed at any time" — per band, not
+    # per station. Helvetia's station-wide reading is the other case.
+    scope: per_band
+
+  - type: band_change_rate
+    applies_to: { ids: [ms-high, ms-low] }
+    # One transmitted signal per band per 10-minute period. A dwell time,
+    # not a rate over a window — so no `window`, and no `window_type` with it.
+    min_dwell: PT10M
+
+  - type: multiplier_station
+    applies_to: { ids: [ms-high, ms-low] }
+    permission: permitted
+    new_multipliers_only: true
+
+  - type: band_change_rate
+    applies_to: { ids: [m2] }
+    max_changes: 8
+    window: PT1H
+    # The rules say "per hour" without saying which. WPX says "clock hour" for
+    # the same kind of rule. Not guessed here: `unspecified` means a scorer
+    # must not enforce it. To be resolved against the rules text before 1.0.
+    window_type: unspecified
+    per_transmitter: true
+
+  - type: location_fixed
+    value: true
+    except: { station: distributed } # Multi-Distributed is the exception
+
+  - type: distributed_sites
+    applies_to: { station: distributed }
+    permission: permitted
+    # Six signals from different locations within one DXCC entity and zone
+    same_dxcc: true
+    same_zone: true
+
+  - type: remote
+    permission: permitted
+    # All transmitters, receivers and antennas at one station location
+    receivers_offsite: false
+
+  - type: self_spotting
+    permission: forbidden
+
+  - type: post_contest_correction
+    permission: forbidden # calls and exchanges may not be fixed afterwards
+
+overlays:
+  # An overlay carrying `constraints` changes rules, one carrying only
+  # `eligibility` picks a ranking. Same catalogue either way, no separate
+  # overlay vocabulary.
+  # "Any Single Operator entrant ... may ALSO enter one of the categories
+  # shown below" — all three are closed to multi-op entries.
+  # An overlay `id` is free ACD vocabulary; `native_token` says what goes
+  # into the submission header. All three have one here, because Cabrillo
+  # happens to carry them.
+  - id: classic
+    label: "Classic Operator"
+    native_token: CLASSIC
+    applies_to: { operator: single-op }
+    constraints:
+      - type: operating_time
+        max_total: PT24H
+        min_off_period: PT60M
+      - type: signal_limit
+        max_signals: 1
+        scope: per_station # one radio
+  - id: rookie
+    label: "Rookie"
+    native_token: ROOKIE
+    applies_to: { operator: single-op }
+    eligibility: "licensed less than 3 years before the contest"
+  - id: youth
+    label: "Youth"
+    native_token: YOUTH
+    applies_to: { operator: single-op }
+    eligibility: "25 years old or younger at the start of the contest"
+
+# The contest-specific part of `me.*`. `zone` is what the entrant sends,
+# `country` is derived against the contest's own list — the same primitive
+# as for the worked station, other dataset.
+operator_profile:
+  - { name: zone, type: enum, vocabulary: cq-zones, required: true, used_for: exchange }
+  - { name: country, type: string, derive: "resolve_country(me.call, cqww-countries)", used_for: scoring }
+
+primitives:
+  # Objects with a mandatory `version`.
+  - { name: resolve_continent, version: "1" }
+  - { name: resolve_country, version: "1" }
+  - { name: is_maritime_mobile, version: "1" }
+
+conformance:
+  # `scoring` reads `me.country` and `me.cont`, so one case is not enough.
+  # The two profiles differ in both, which is what makes the
+  # `me.cont == 'NA'` branch reachable at all — it is dead in case A.
+  #
+  # Case A — a European entrant. The 2-point North America rule can never fire.
+  - operator:
+      call: HB9HIL
+      cont: EU
+      country: HB # from cqww-countries, not from the DXCC list
+      zone: 14 # needed to fill the sent exchange, not used by the score
+      category: so-high-ab
+    log:
+      # Chosen so that every branch reachable for a EU entrant fires at least
+      # once, and so that the 0-point-but-still-a-multiplier case is covered.
+      - { time: "2025-10-25T00:03Z", band: 20m, mode: SSB, call: DL1ABC, rs: 59, zone: 14 } # 1  EU/EU, other country
+      - { time: "2025-10-25T00:07Z", band: 20m, mode: SSB, call: W1AW, rs: 59, zone: 5 } # 3  other continent
+      - { time: "2025-10-25T00:11Z", band: 20m, mode: SSB, call: HB9AA, rs: 59, zone: 14 } # 0  own country, mult still counts
+      - { time: "2025-10-25T00:19Z", band: 40m, mode: SSB, call: JA1XYZ, rs: 59, zone: 25 } # 3  other continent
+      - { time: "2025-10-25T00:26Z", band: 40m, mode: SSB, call: W1AW, rs: 59, zone: 5 } # 3  other band, counts again
+      - { time: "2025-10-25T00:34Z", band: 20m, mode: SSB, call: W1AW, rs: 59, zone: 5 } # dupe
+    expected:
+      # Computed by hand from the rules.
+      #   points  1 + 3 + 0 + 3 + 3                       = 10
+      #   zones   20m {14, 5} = 2, 40m {25, 5} = 2        =  4
+      #   country 20m {DL, K, HB} = 3, 40m {JA, K} = 2    =  5
+      #   score   10 * (4 + 5)                            = 90
+      qso_points: 10
+      multipliers: 9
+      claimed_score: 90
+
+  # Case B — a North American entrant. This is the half case A cannot reach:
+  # the third points rule (`me.cont == 'NA'` -> 2) is unreachable for anyone
+  # outside North America, so without this case a wrong number there would
+  # pass unnoticed.
+  - operator:
+      call: W1XYZ
+      cont: NA
+      country: K
+      zone: 5
+      category: so-high-ab
+    log:
+      - { time: "2025-10-25T00:04Z", band: 20m, mode: SSB, call: K5ZD, rs: 59, zone: 4 } # 0  own country
+      - { time: "2025-10-25T00:09Z", band: 20m, mode: SSB, call: VE3EJ, rs: 59, zone: 4 } # 2  NA/NA, other country
+      - { time: "2025-10-25T00:15Z", band: 20m, mode: SSB, call: DL1ABC, rs: 59, zone: 14 } # 3  other continent
+      - { time: "2025-10-25T00:22Z", band: 40m, mode: SSB, call: HB9HIL, rs: 59, zone: 14 } # 3  other continent
+      - { time: "2025-10-25T00:29Z", band: 40m, mode: SSB, call: K5ZD, rs: 59, zone: 4 } # 0  own country, other band
+    expected:
+      #   points  0 + 2 + 3 + 3 + 0                       =  8
+      #   zones   20m {4, 14} = 2, 40m {14, 4} = 2        =  4
+      #   country 20m {K, VE, DL} = 3, 40m {HB, K} = 2    =  5
+      #   score   8 * (4 + 5)                             = 72
+      # VE3EJ is the whole point of this case: same continent, other country,
+      # entrant in North America — the only combination that pays 2.
+      qso_points: 8
+      multipliers: 9
+      claimed_score: 72

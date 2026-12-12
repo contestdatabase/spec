@@ -1,0 +1,60 @@
+# Changelog
+
+The format follows Semantic Versioning: a new element type, a new catalogue
+type, or a new language capability is a version jump, not a free-form field
+in the document.
+
+## 0.1 — unpublished
+
+First version. Formalises what six hand-written contests forced.
+
+### Included
+
+- **Document layout:** `identity` (with `uuid` as identifier, `slug` as
+  handle), `schedule` with `recurrence` in words and `window` in weekdays,
+  `operating`, `power_classes`, `categories` with `expand`, `definitions`,
+  `exchange` as a branch list, `scoring`, `constraints`, `overlays`,
+  `operator_profile`, `primitives`, `conformance`.
+- **Seven element types**, closed: `rst`, `serial`, `enum`, `number`,
+  `string`, `callsign`, `locator`. `length` is the only shape specification.
+- **Fourteen constraint types**, closed catalogue, each with a fixed
+  enforceability level. `permission` has three values, not two.
+- **Eight category dimensions**, closed, grounded in what the entrant
+  declares rather than in a log format.
+- **Two grammars:** conditions purely boolean, `formula` arithmetic without
+  paths and without primitives.
+- **Three point forms:** a number, `by_group`, and the transform form
+  `{ value_of, round, plus }`.
+- **Nine primitives** with contract and test vectors. The vectors are
+  machine-readable (`primitives/<name>.vectors.yaml`, format
+  `schema/vectors.schema.json`) and pin the dataset version they were written
+  against, so an implementation can run them as they are.
+- **Go module** `github.com/contestdatabase/spec`: `embed.go` exposes the
+  schemas, contests, example, vectors and the negative-case table as one
+  `fs.FS`, for the reference engine.
+
+### Found and fixed while formalising
+
+- The category dimension `mode` carried the ADIF spelling (`SSB`, `CW`) in
+  all seven documents, even though its value space is the lower-case
+  Cabrillo vocabulary. Two vocabularies in the same field — exactly the
+  collision that had been flagged as a risk. Corrected to `ssb`/`cw`.
+- A primitive call inside a YAML flow map was split at its comma:
+  `{ derive: resolve_country(me.call, cqww-countries), … }` produced a
+  truncated `derive` and a key `cqww-countries)`. YAML accepts this without
+  error. Affected `cq-ww-ssb` and `full-spec`, now quoted.
+- `identity.slug` is new: the handle in its **own** namespace. Neither
+  `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
+  has neither.
+
+### Tooling
+
+None in this repository. Checking the documents against the schemas and the
+negative cases is the reference engine's job.
+
+### Explicitly open
+
+- Whether a heard-only contact (SWL) counts as a QSO at all is deferred.
+- Gate 2 checks 1 to 20 from `GATES.md` are not built yet.
+- No licence. A standard without a licence is not adoptable; that is the
+  next decision and it blocks release as 1.0.

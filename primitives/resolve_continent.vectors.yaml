@@ -1,0 +1,12 @@
+# Test vectors for resolve_continent, contract 1. Rules: resolve_continent.md.
+primitive: resolve_continent
+version: "1"
+datasets:
+  cty: cty-3501
+vectors:
+  - { id: "1", args: ["HB9HIL", { dataset: cty }], expect: "EU", checks: "Rule 1" }
+  - { id: "2", args: ["W1AW", { dataset: cty }], expect: "NA", checks: "Rule 1" }
+  - { id: "3", args: ["PA/N8BJQ", { dataset: cty }], expect: "EU", checks: "Rule 2" }
+  - { id: "4", args: ["KH6XX", { dataset: cty }], expect: "OC", checks: "Rule 3" }
+  - { id: "5", args: ["CT3XX", { dataset: cty }], expect: "AF", checks: "Rule 3" }
+  - { id: "6", args: ["QQ1ZZ", { dataset: cty }], expect: { absent: true }, checks: "Totality" }

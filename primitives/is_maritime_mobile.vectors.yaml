@@ -1,0 +1,10 @@
+# Test vectors for is_maritime_mobile, contract 1. Rules: is_maritime_mobile.md.
+primitive: is_maritime_mobile
+version: "1"
+vectors:
+  - { id: "1", args: ["HB9HIL/MM"], expect: true, checks: "Rule 1" }
+  - { id: "2", args: ["hb9hil/mm"], expect: true, checks: "Rule 2" }
+  - { id: "3", args: ["HB9HIL"], expect: false, checks: "Rule 1" }
+  - { id: "4", args: ["HB9HIL/M"], expect: false, checks: "Rule 3" }
+  - { id: "5", args: ["HB9HIL/AM"], expect: false, checks: "Rule 3" }
+  - { id: "6", args: [{ absent: true }], expect: false, checks: "Rule 4" }

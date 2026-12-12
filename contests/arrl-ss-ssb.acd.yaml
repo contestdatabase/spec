@@ -1,0 +1,500 @@
+# ARRL November Sweepstakes, Phone — ACD test document
+#
+# Source: https://contests.arrl.org/ContestRules/SS-Rules.pdf, Version 2.1.
+# References like (4.2) and (HCAT.4.4) point at that document; the general
+# sections (COND, OPRG, STTN, PROH, LGCK, ELOG, glossary) are ARRL-wide and
+# apply on top, the same way they do in arrl-dx-ssb.
+#
+# Phone, not CW: two weekends, two Cabrillo names, one rulebook. The naming of
+# this directory follows the rule that a document names a contest, not a
+# rulebook.
+#
+# Two things make this document unlike every earlier one. It needs **no**
+# derived field, no primitive and no callsign-based dataset at all — the whole
+# score comes out of the received exchange. And its exchange has five elements,
+# one of which is the callsign itself, one of which the document computes for
+# the entrant rather than asking for it.
+
+acd: "0.1"
+version: 1 # acd:0db3cec3-1c71-4890-8df1-be39d1c3e0a6@1
+status: draft
+
+identity:
+  uuid: 0db3cec3-1c71-4890-8df1-be39d1c3e0a6
+  # The human handle, in ACD's own namespace. Not a Cabrillo or ADIF name:
+  # this contest has neither in one case and both in another, so neither can
+  # be the handle. Stable for the life of the contest; the uuid stays the
+  # identifier a consumer pins.
+  slug: arrl-ss-ssb
+  name: "ARRL November Sweepstakes, Phone"
+  sponsor: "ARRL"
+  cabrillo_name: ARRL-SS-SSB
+  log_format: cabrillo
+  # ADIF's description is "ARRL November Sweepstakes (Phone)", with
+  # ARRL-SS-CW as a separate entry and no parent. Every contest stands alone.
+  adif_contest_id: ARRL-SS-SSB
+  rules_url: https://contests.arrl.org/ContestRules/SS-Rules.pdf
+  rules_language: en
+
+schedule:
+  # (1): Phone is the third full weekend in November; 2100 UTC Saturday
+  # through 0259 UTC Monday. The CW leg is the first full weekend in November
+  # and is a different document.
+  #
+  # First window that leaves the weekend the recurrence names: it ends on a
+  # Monday. `recurrence` picks the weekend, `window` says how far past it the
+  # contest runs, and the two must not be assumed to agree.
+  #
+  # The 30 hours here are the contest period, not the permitted operating time.
+  # A station may use 24 of them — that is a constraint, see `operating_time`.
+  recurrence: "third full weekend of November"
+  window:
+    start: { weekday: saturday, time: "21:00" }
+    end: { weekday: monday, time: "02:59" }
+    duration: PT30H
+    timezone: UTC
+
+operating:
+  # (2.3): 1.8, 3.5, 7, 14, 21, 28 MHz.
+  bands: [160m, 80m, 40m, 20m, 15m, 10m]
+  band_plan: "IARU contest segments"
+  # (2.4): Phone only during the Phone weekend.
+  modes: [SSB]
+
+power_classes:
+  # (category table, footnotes 1-3). Same three numbers as ARRL DX, from
+  # the same ARRL-wide footnote text — high power is really "1500 W or the
+  # national ceiling, whichever is less", and only the contest's own half of
+  # that fits in a lookup table.
+  high: { max_watts: 1500 }
+  low: { max_watts: 100 }
+  qrp: { max_watts: 5 }
+
+categories:
+  # (3, HCAT.1-4). Nine entries written out — the smallest category set of
+  # any document here, because SS ranks by nothing but operator, assistance and
+  # power. There are no single-band rankings.
+  #
+  # `transmitters` is deliberately NOT a dimension here, although the sponsor's
+  # own category name says "Single Transmitter". A dimension is only set where
+  # the contest actually ranks along it, and SS has no second transmitter
+  # class to rank against — one signal at a time is the rule for every entrant
+  # (OPRG.5), so it belongs in `constraints` and nowhere else. First document
+  # where that rule removes a dimension instead of adding a constraint next to
+  # one.
+  #
+  # Checklog left out again, and this time the sponsor prints it in the
+  # category table itself (row 5, "n/a" in both columns). Second document with
+  # the same gap; still not specific to this contest.
+  - id: so-{power}
+    label: "Single Operator {power}"
+    operator: single-op
+    band: all
+    mode: ssb
+    assisted: false
+    expand: { power: [high, low, qrp] }
+
+  - id: sou-{power}
+    label: "Single Operator Unlimited {power}"
+    operator: single-op
+    band: all
+    mode: ssb
+    assisted: true
+    expand: { power: [high, low, qrp] }
+
+  - id: ms-{power}
+    label: "Multioperator, Single Transmitter {power}"
+    operator: multi-op
+    band: all
+    mode: ssb
+    assisted: true # (HCAT.3.1)
+    expand: { power: [high, low] } # (HCAT.3.4): no QRP
+
+  - id: school
+    label: "School Club"
+    operator: multi-op
+    band: all
+    mode: ssb
+    station: school
+    assisted: true # (HCAT.4.5)
+    # (HCAT.4.3): "There are no sub-categories for School Club entries."
+    # First category in this repo with no `power` dimension at all. Not an
+    # omission — the contest genuinely does not rank a school club by power,
+    # and no power limit is stated for it anywhere in the rules.
+    #
+    # `operator: multi-op` is an assumption, not a quotation: the rules never
+    # say how many people operate a school club station, but HCAT.4.2 speaks of
+    # students *and* faculty operating and HCAT.4.1 calls it a club. Flagged
+    # here rather than hidden, because `operator` is what keeps this category
+    # out of the Limited Antennas overlay below.
+    #
+    # HCAT.4.2 is a condition of *entry* — a property of the PERSON, not of
+    # the operating — and `eligibility` stands on a category with exactly the
+    # meaning it has on an overlay. No new construct, a second legal place for
+    # an existing field. HCAT.4.4 (the station must be on campus) is not a
+    # person's property and stays a constraint, see below.
+    # The dividing line: what an entrant may DO is a constraint, what an
+    # entrant must BE is `eligibility`.
+    eligibility: >-
+      operated only by currently enrolled students, faculty and staff of the
+      institution; alumni may participate but not alone, which is prose and
+      will stay prose (HCAT.4.2)
+    # HCAT.4.1 groups school clubs by type of institution. That is a ranking
+    # axis with no Cabrillo header behind it, out of scope here — the entrant
+    # never declares it.
+
+exchange:
+  # (4): one unconditional branch — every station sends the same five
+  # elements regardless of where it is. After Helvetia and ARRL DX this is the
+  # degenerate case of the branch list again, and the third document to prove
+  # the conditional form costs nothing when there is nothing to condition on.
+  #
+  # The rules text says "six pieces of information" and then lists five
+  # (4.1-4.5 list five as well). Transcribed as five, faithfully to the
+  # numbered rules rather than to the introductory sentence. A registry needs a
+  # policy for this — transcribe the sponsor's error or silently correct it —
+  # and that policy does not exist yet.
+  - send:
+      # (4.1): one consecutive sequence starting at 1, for the whole contest.
+      # No per-band variant and no dependence on the category, so the
+      # `by_category` wrapper stays unused here. Useful control: WPX needs it,
+      # SS does not, and the plain scalar carries this document — which is the
+      # point of a wrapper rather than a second field.
+      - { name: serial, type: serial, start: 1, scope: per_contest }
+
+      # (4.2): A, B, Q, M, S, U.
+      # The entrant does not choose this value — it follows from the
+      # entrant's OWN category, through a table the rules print out in full.
+      # It is therefore an element whose VALUE the document determines,
+      # written with the same `{ by_category: … }` wrapper that carries WPX's
+      # serial scope. Pure data: a map from category id to a value, no
+      # expression, nothing to execute.
+      # It moved OUT of `operator_profile`, where it sat as `derive_by_category`
+      # — the entrant never declares it, so it was never a profile field.
+      #
+      # The mapping is deliberately NOT invertible: six letters cover nine
+      # categories, because U covers all three Unlimited power classes and M
+      # both Multi-Single ones. A receiving station cannot recover the sender's
+      # category from the precedence. It reads AWAY from the category, never
+      # towards it.
+      - name: precedence
+        type: enum
+        vocabulary: ss-precedence
+        value:
+          by_category:
+            so-qrp: Q
+            so-low: A
+            so-high: B
+            sou-qrp: U
+            sou-low: U
+            sou-high: U
+            ms-low: M
+            ms-high: M
+            school: S
+
+      # (4.3): "Your call sign (the call sign must be included during the
+      # exchange)".
+      # The first contest in which the callsign is an exchange element and not
+      # just the identity of the station worked, so `type: callsign` exists.
+      # The premise that Cabrillo's SS QSO line carries the callsign twice was
+      # CHECKED AND IS WRONG — the line has the ordinary shape (mycall + sent
+      # exchange, hiscall + received exchange). `received.call` and
+      # `worked.call` are the same value in every log format that exists.
+      # The finding underneath survives and is better: `exchange` describes
+      # WHAT IS SENT, not what the log format writes down.
+      # ADIF has no callsign type either — CALL is a plain String — and says
+      # nothing anywhere about comparing or normalizing callsigns.
+      - { name: call, type: callsign }
+
+      # (4.4): the last two digits of the year first licensed, and (4.4.2)
+      # the same value for the whole contest.
+      # `type: string` because the leading zero matters — a station first
+      # licensed in 2005 sends 05, and `number` would eat it. `length` is THE
+      # one shape constraint, an exact character count, the same field the
+      # locator in iaru-r1-145mhz uses. No `pattern`: a regular expression in
+      # an element field is the same foreign code in the same scorer as one in
+      # a `when`, and is forbidden there too.
+      # ADIF has a dedicated CHECK field for exactly this value — and typed as
+      # a plain String, with no shape mechanism at all.
+      # 4.4.2 needs no expression: the value is declared once in
+      # `operator_profile`, so it cannot vary between contacts.
+      - { name: check, type: string, length: 2 }
+
+      # (4.5): the abbreviation from the ARRL Contest Multipliers List.
+      - { name: section, type: enum, vocabulary: arrl-sections }
+
+scoring:
+  score_type: claimed
+
+  reference_data:
+    # (4.5, 5.2): the ARRL/RAC section list, 85 abbreviations. Third
+    # contest-specific list from a publisher who does not version it, and the
+    # first whose *rules text* has drifted away from it: 5.2 says
+    # "ARRL/RAC Sections plus Northern Territories", while the list itself
+    # carries the Canadian territories as one section abbreviated `TER`. The
+    # "plus" is stale, and pinning the list is what makes that visible.
+    - { name: arrl-sections, version: "2024" }
+    # No cty.dat, and nothing else. Everything this contest scores with was
+    # received on the air.
+
+  # No `derive` block. First document without one, and therefore the first with
+  # an empty `primitives` list. Worth stating rather than leaving as an absence:
+  # a contest can be complete without resolving a single callsign.
+
+  # (2.1): "W/VE stations may only contact other W/VE stations for contest
+  # credit."
+  # "W/VE station" cannot be tested the way arrl-dx-ssb tests it. The glossary
+  # defines it as US-minus-Alaska-and-Hawaii plus Canada, and then points at
+  # "the Special Rules for Sweepstakes" for the exception — which version 2.1
+  # of those Special Rules does not state. The multipliers list settles it in
+  # fact: AK, PAC, PR and VI are sections, so their stations are eligible here
+  # while they are DX in ARRL DX.
+  #
+  # The operative test is therefore not derived from the callsign at all: a
+  # station is in the contest exactly if it gave a section from the list. That
+  # makes this the first `qso_valid` requirement that reads `received.*`.
+  #
+  # This is the first requirement for which "absent means invalid" is the
+  # *right* answer, while arrl-dx-ssb needs the opposite for an unresolvable
+  # prefix — iaru-r1-145mhz supplies a third case of the same rule. The rule
+  # is not uniform over the requirement but over the SOURCE of the absence —
+  # a missing received element invalidates, a failed derive does not.
+  #
+  # Rule 1.2 — contacts logged after 24 hours of operating do not count
+  # toward the final score, carry no penalty, and the station contacted still
+  # gets full credit. It is NOT a `qso_valid` entry, because it needs the
+  # accumulated operating time of every preceding contact, and this block is
+  # deliberately stateless. It is `on_exceed` on the `operating_time`
+  # constraint below — which makes `constraints` an input to scoring for the
+  # first time.
+  # `in` keeps a literal list on its right (or a path whose value is a list).
+  # A `reference_data` name is not a value of the language, and 85 sections
+  # cannot be written out — so the lookup is the primitive `is_in_dataset`.
+  # The alternative would have added a fifth type to the language and a
+  # search inside an expression. It costs this document its empty primitive
+  # list; the finding underneath survives anyway, because SS still looks
+  # nothing up for POINTS or MULTIPLIERS.
+  qso_valid:
+    - when: is_in_dataset(received.section, arrl-sections)
+      reason: "W/VE stations may only contact other W/VE stations (2.1)"
+
+  # (2.2): "Each station may be contacted only once, regardless of band." The
+  # free list needed no change here: both `band` and `mode` drop out — `mode`
+  # because the contest is single-mode, `band` because the rule says so.
+  # Dupe keys are PATHS, so the key says which callsign it means even though
+  # this document carries a `call` exchange element right next to it. Plain
+  # string comparison, no normalisation: COND.2.1 says an added suffix makes
+  # no different callsign, but it says it under MULTIPLE ENTRIES — a rule
+  # about submissions, not about dupes. Reading it as a dupe rule would be an
+  # interpretation the sponsor did not make. IARU Region 1 says the same words
+  # under "Call Sign" and therefore DOES normalize; that difference is exactly
+  # why this cannot live in `type: callsign`.
+  dupe: [worked.call]
+
+  # (5.1): two points, every contact.
+  qso_points:
+    - else: 2
+
+  # (5.2). Counted once for the whole contest, not per band — which follows
+  # from the dupe rule: a station worked once can only ever deliver its
+  # section once. Second use of `scope: once` after WPX's prefix.
+  multipliers:
+    - { source: received.section, scope: once }
+
+  # (5.3)
+  formula: sum(qso_points) * count(multipliers)
+
+constraints:
+  # (1.1): 24 of the 30 hours, off times at least 30 minutes.
+  # The clock starts at the first contact, and an off time is a gap in the log
+  # rather than something the entrant declares — hence `must_be_logged: false`.
+  # How that is counted is normative and belongs in the catalogue, not here.
+  # No `max_off_periods` — SS does not cap how often a station goes off.
+  # `on_exceed` says what exceeding `max_total` does to the SCORE, and it is
+  # declared per instance rather than being normative for the type. The count
+  # decided it: five `max_total` instances across the six documents, and only
+  # two name a consequence — this one (1.2) and IARU's 6-hour section. WPX and
+  # CQ WW say nothing, and a normative meaning would have put words in three
+  # sponsors' mouths.
+  - type: operating_time
+    max_total: PT24H
+    min_off_period: PT30M
+    must_be_logged: false
+    on_exceed: qsos_do_not_count
+    note: "during off time, operators may not listen to contest activity (glossary)"
+
+  # (OPRG.5, HCAT.1.2, HCAT.2.3, HCAT.3.3): one signal, everyone, always.
+  # No `applies_to`, and no per-band entry either — a station limited to one
+  # signal in total is limited to one per band by arithmetic. ARRL DX needed
+  # both because its Multi-Two and Multitransmitter classes separate them.
+  - type: signal_limit
+    max_signals: 1
+    scope: per_station
+    note: >-
+      a signal used to provide spotting assistance, e.g. a 2 m packet link,
+      does not count toward this maximum (glossary, "Maximum Number of
+      Signals")
+
+  # (HCAT.1.1). A permission has three values, not two.
+  - type: qso_alerting
+    applies_to: { assisted: false }
+    permission: forbidden
+  # (HCAT.2.1, HCAT.3.1, HCAT.4.5)
+  # `restricted`, not `permitted`: two sentences of qualification follow, so
+  # this is neither wholly allowed nor wholly forbidden and a logging program
+  # must show the note before offering the feature.
+  - type: qso_alerting
+    applies_to: { assisted: true }
+    permission: restricted
+    note: >-
+      only from sources within the station's circle or open to the general
+      public; assistance may not be used to convey receipt or non-receipt of
+      any required element of a contact, nor to request a repeat (glossary).
+      Social media, live video and chat rooms are explicitly permitted
+      (HCAT.2.2, HCAT.3.2, HCAT.4.6)
+
+  # (STTN.2): all transmitters and receivers inside one 500 m circle,
+  # antennas excluded. Third contest with the same number.
+  - type: station_extent
+    max_diameter_m: 500
+
+  # (OPRG.4, STTN.3)
+  - type: remote
+    permission: permitted
+    receivers_offsite: false
+
+  # (HCAT.4.4)
+  # `location_region` is a `declarable` type, and at a `declarable` type a
+  # text field is EXPLICITLY free text — a conditional
+  # exception goes in the `note`. The temptation was to invent a field
+  # (`relative_to`, `unless`) for something no scorer ever checks. `declarable`
+  # means the entrant assures it and nobody verifies it; structure that checks
+  # nothing is decoration with maintenance costs.
+  # The price is stated honestly: to a machine, "on campus" is now exactly as
+  # meaningful as "in Switzerland", namely not at all. It was not meaningful
+  # before either — it just looked like it was.
+  - type: location_region
+    applies_to: { station: school }
+    required: true
+    region: "the institution's campus"
+    note: >-
+      a club may operate from an off-campus station only if no on-campus
+      station exists (HCAT.4.4) — a conditional exemption the catalogue cannot
+      express
+
+  # (PROH.3)
+  - type: post_contest_correction
+    permission: forbidden
+
+  # Not written down, on purpose, and each absence is a statement:
+  #   `band_change_rate` — rule 6.1 says outright that there are none, in any
+  #     category. Third contest, third time regime: WPX caps total operating
+  #     time, ARRL DX caps band changes and nothing else, SS caps operating
+  #     time and explicitly frees band changes.
+  #   `self_spotting` — not regulated. The glossary says only that generating
+  #     spots is not itself receiving assistance, which is a different claim.
+  #   `location_fixed` — SS never requires one location for the duration.
+  #     STTN.1 restricts what a transmitter may be used for, not where it is.
+
+overlays:
+  - id: limited-antennas
+    label: "Limited Antennas"
+    # (HCAT.1.4, HCAT.2.5): Single Operator and Single Operator Unlimited
+    # only — which `{ operator: single-op }` selects exactly, since both carry
+    # it and Multi-Single and School Club do not.
+    applies_to: { operator: single-op }
+    # An overlay `id` is free ACD vocabulary, and `native_token` says what
+    # goes into the submission. There is none here, checked directly:
+    # Cabrillo's CATEGORY-OVERLAY list has no antenna value, and ARRL's own
+    # rules never name one. Second occurrence, same sponsor, word-for-word
+    # the same overlay as in arrl-dx-ssb — a standing ARRL construct, and
+    # still outside Cabrillo. Absence is a true statement.
+    constraints:
+      - type: antenna
+        description: >-
+          single-element antennas only — a single vertical, end-fed wire, or a
+          single dipole no more than 50 feet above ground at its highest point;
+          multiband verticals and fan or trap dipoles are allowed
+
+operator_profile:
+  # Both fields are sent and neither is scored — the entrant's own section is
+  # never a multiplier for the entrant. `used_for: exchange` throughout.
+  #
+  # `precedence` used to be a third entry here, written as
+  # `derive_by_category`. It is gone. The entrant never declares it — it falls
+  # out of the entrant's own category — so it was never a profile field; it is
+  # a value on the exchange element itself, keyed by `{ by_category: … }`.
+  # This block holds what the ENTRANT DECLARES, and nothing else.
+  - name: section
+    type: enum
+    vocabulary: arrl-sections
+    required: true
+    used_for: exchange
+
+  # (4.4.2): the same check throughout the contest. Declaring it here is what
+  # makes that true — it is a property of the station, not of a contact, so
+  # there is no place for it to vary. `length: 2` is the same shape field the
+  # locator uses in iaru-r1-145mhz.
+  - name: check
+    type: string
+    length: 2
+    required: true
+    used_for: exchange
+
+# `is_in_dataset` is what tests the received section against the 85-entry
+# list, costing this document its otherwise empty primitive list. SS still
+# resolves nothing for POINTS or MULTIPLIERS — both come straight out of the
+# received exchange.
+# Objects with a mandatory `version`.
+primitives:
+  - { name: is_in_dataset, version: "1" }
+
+# This document is the one that stays at ONE case. The rule is: two cases as
+# soon as an expression in `scoring` reads a `me.*` path. Here nothing does —
+# no `when` in `multipliers`, and the single `qso_valid` requirement reads
+# `received.*`. The precedence table reads the entrant's own category, but it
+# sits in `exchange`, which is expressly excluded: it decides what is SENT,
+# not what a contact is worth.
+# Five of the six documents need two cases. This is the one that does not, and
+# that is the rule working rather than the rule being lenient.
+#
+# What one case cannot reach is rule 1.2, the 24-hour cutoff — a vector that
+# proves it has to be more than 24 hours long.
+conformance:
+  - operator:
+      call: K1ABC
+      category: so-high
+      # the contest-specific part, as declared in operator_profile above
+      section: CT
+      check: "79"
+      # No precedence here: the document determines it from `category` through
+      # the `by_category` map on the exchange element (B, for so-high). Writing
+      # it into the profile would be the second place holding the same fact.
+
+    log:
+      - { time: "2026-11-21T21:03Z", band: 20m, mode: SSB, call: W9JJ, serial: 1, precedence: A, check: "79", section: IL }
+      - { time: "2026-11-21T21:09Z", band: 20m, mode: SSB, call: K5ZD, serial: 12, precedence: B, check: "74", section: WMA }
+      - { time: "2026-11-21T21:16Z", band: 20m, mode: SSB, call: VE3EJ, serial: 3, precedence: U, check: "78", section: ONS }
+      - { time: "2026-11-21T21:24Z", band: 40m, mode: SSB, call: W9JJ, serial: 8, precedence: A, check: "79", section: IL } # dupe, other band
+      - { time: "2026-11-21T21:31Z", band: 40m, mode: SSB, call: KH6XX, serial: 5, precedence: B, check: "90", section: PAC } # DX in ARRL DX, a section here
+      - { time: "2026-11-21T21:38Z", band: 40m, mode: SSB, call: DL1ABC, serial: 2, precedence: B, check: "88" } # invalid: no section
+      - { time: "2026-11-21T21:45Z", band: 15m, mode: SSB, call: K1TTT, serial: 2, precedence: M, check: "84", section: WMA } # WMA already counted
+
+    expected:
+      # Computed by hand from the rules.
+      #   valid QSO   5 of 7 (one duplicate, one contact without a section)
+      #   points      5 x 2                                    = 10
+      #   mults       {IL, WMA, ONS, PAC}, counted once         =  4
+      #               K1TTT delivers WMA a second time and adds nothing
+      #   score       10 * 4                                    = 40
+      #
+      # Three things this vector is here to pin down:
+      #   1. W9JJ on 40m is a duplicate although the band differs — `dupe:
+      #      [call]`. Every earlier document would have scored it.
+      #   2. WMA on 20m and 15m is one multiplier — `scope: once`. Every
+      #      earlier document except WPX's prefix would have scored two.
+      #   3. KH6XX counts in full. Same callsign, same sponsor, and in
+      #      arrl-dx-ssb it is DX; here it holds a section.
+      qso_points: 10
+      multipliers: 4
+      claimed_score: 40

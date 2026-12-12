@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.contestdatabase.org/0.1/instance.schema.json",
+  "title": "ACD contest instance 0.1",
+  "description": "One running of one contest. The definition carries the recurrence in words and the window in weekdays and times; the instance carries the concrete UTC dates and the dataset versions in force that year. It is the only level at which a score is reproducible.",
+  "type": "object",
+  "required": ["acd", "contest", "year", "start_utc", "end_utc"],
+  "additionalProperties": false,
+  "properties": {
+    "acd": { "const": "0.1" },
+    "contest": {
+      "description": "The definition this instance runs: acd:<uuid>@<version>. Both halves are needed — the uuid names the contest, the version names the rules that were in force.",
+      "type": "string",
+      "pattern": "^acd:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@[0-9]+$"
+    },
+    "year": { "type": "integer", "minimum": 1900 },
+    "start_utc": { "$ref": "common.schema.json#/$defs/utcTimestamp" },
+    "end_utc": { "$ref": "common.schema.json#/$defs/utcTimestamp" },
+    "reference_data": {
+      "description": "The dataset versions actually in force for this running, overriding the definition's pins where they differ. A cty.dat moves faster than a rulebook.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "common.schema.json#/$defs/identifier" },
+          "version": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "note": { "type": "string" }
+  },
+  "$comment": "Gate 2 holds this against schedule.window of the definition: does the start fall on the named weekday, does the time match, do start and end give the named duration. Without that check a typo in one year's instance is caught by nobody."
+}

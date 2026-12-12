@@ -1,0 +1,335 @@
+# Helvetia Contest — ACD contest definition
+#
+# Source: USKA "Bestimmungen für alle KW-Wettbewerbe", Ausgabe Januar 2021.
+# Chapter 1 (general provisions) applies on top of chapter 2 (Helvetia).
+# References like (2.6) point at that document.
+
+acd: "0.1" # A document must state which spec version it follows
+version: 1 # Contest version @1 — acd:3e7f1c5e-8b9a-4f2a-9c1b-2d6f5e4a1b2c@1
+status: draft # draft | published | superseded
+
+identity:
+  # The uuid is the identifier, `name` is a label that may change.
+  uuid: 3e7f1c5e-8b9a-4f2a-9c1b-2d6f5e4a1b2c
+  # The human handle, in ACD's own namespace. Not a Cabrillo or ADIF name:
+  # this contest has neither in one case and both in another, so neither can
+  # be the handle. Stable for the life of the contest; the uuid stays the
+  # identifier a consumer pins.
+  slug: helvetia
+  name: "Helvetia Contest"
+  sponsor: "USKA"
+  cabrillo_name: HELVETIA
+  log_format: cabrillo
+  # ADIF's Contest ID enumeration carries this contest as `HELVETIA`,
+  # description "Helvetia Contest". `cabrillo_name` goes once into the
+  # submission header, `adif_contest_id` into EVERY logged QSO record — two
+  # fields for two jobs. Checked against the enumeration, not derived from the
+  # Cabrillo token.
+  adif_contest_id: HELVETIA
+  rules_url: https://uska.ch/helvetia-contest-2/
+  rules_language: de # (1.12) the German version is the normative one
+
+schedule:
+  # (2.1): last full weekend of April, Sat 13:00 UTC to Sun 12:59 UTC.
+  # Recurrence stays in words, but time-of-day and duration are stable
+  # across years and belong on the definition, not on the instance.
+  recurrence: "last full weekend of April"
+  window:
+    start: { weekday: saturday, time: "13:00" }
+    end: { weekday: sunday, time: "12:59" }
+    duration: PT24H
+    timezone: UTC
+
+operating:
+  # (2.4)
+  bands: [160m, 80m, 40m, 20m, 15m, 10m]
+  band_plan: "IARU contest segments"
+
+  # (2.3): "Mit Digital ist RTTY, PSK31, PSK63, usw. gemeint."
+  # Open-ended in the rules, enumerated here on purpose: an open enum cannot
+  # be validated, and a scorer needs the exact set. DIGI was Cabrillo, not
+  # ADIF — modes come from ADIF, categories from Cabrillo.
+  modes: [CW, SSB, RTTY, PSK31, PSK63]
+  mode_groups: # categories reference groups, dupe references concrete modes
+    digital: [RTTY, PSK31, PSK63]
+
+power_classes: # no home in the current model
+  high: { max_watts: 1000 } # (1.13)
+  low: { max_watts: 100 } # (1.13)
+  qrp: { max_watts_by_mode: { CW: 5, SSB: 10, digital: 5 } } # (2.3), mode-dependent
+
+categories: # no home in the current model
+  # (2.3). id = stable machine reference, label = sponsor's exact wording.
+  # Dimensions follow Cabrillo CATEGORY-OPERATOR / -BAND / -MODE / -POWER.
+  - {
+      id: soab-cw-hp,
+      label: "SOAB-CW-HP",
+      operator: single-op,
+      band: all,
+      mode: cw,
+      power: high,
+    }
+  - {
+      id: soab-cw-lp,
+      label: "SOAB-CW-LP",
+      operator: single-op,
+      band: all,
+      mode: cw,
+      power: low,
+      note: "Pilot 2021-2022",
+    }
+  - {
+      id: soab-ssb-hp,
+      label: "SOAB-SSB-HP",
+      operator: single-op,
+      band: all,
+      mode: ssb,
+      power: high,
+    }
+  - {
+      id: soab-ssb-lp,
+      label: "SOAB-SSB-LP",
+      operator: single-op,
+      band: all,
+      mode: ssb,
+      power: low,
+      note: "Pilot 2021-2022",
+    }
+  - {
+      id: soab-mixed-qrp,
+      label: "SOAB-CW + SSB + Digital-QRP",
+      operator: single-op,
+      band: all,
+      mode: mixed,
+      power: qrp,
+    }
+  - {
+      id: soab-mixed-lp,
+      label: "SOAB-CW + SSB + Digital-LP",
+      operator: single-op,
+      band: all,
+      mode: mixed,
+      power: low,
+    }
+  - {
+      id: soab-mixed-hp,
+      label: "SOAB-CW + SSB + Digital-HP",
+      operator: single-op,
+      band: all,
+      mode: mixed,
+      power: high,
+    }
+  - {
+      id: moab-cw-hp,
+      label: "MOAB-CW-HP",
+      operator: multi-op,
+      band: all,
+      mode: cw,
+      power: high,
+    }
+  - {
+      id: moab-ssb-hp,
+      label: "MOAB-SSB-HP",
+      operator: multi-op,
+      band: all,
+      mode: ssb,
+      power: high,
+    }
+  - {
+      id: moab-mixed-hp,
+      label: "MOAB-CW + SSB + Digital-HP",
+      operator: multi-op,
+      band: all,
+      mode: mixed,
+      power: high,
+    }
+  # `SWL` is a CATEGORY-TRANSMITTER value, not a CATEGORY-OPERATOR one —
+  # verified against the Cabrillo v3 header spec. The category was hung on
+  # the wrong axis; there is no vocabulary gap and no justification needed.
+  # Open: whether a heard contact, which carries three callsigns, counts as
+  # a QSO at all.
+  - {
+      id: swl,
+      label: "SWL",
+      operator: single-op,
+      transmitters: swl,
+      band: all,
+      mode: mixed,
+    }
+
+exchange:
+  # (2.5.1 / 2.5.2): what a station sends depends on where that station is.
+  # This is a deliberate exception: the model is normally a flat typed list
+  # and cannot express a condition. The condition is written from the
+  # *sender's* point of view: a scorer evaluates it against `worked` for a
+  # received exchange and against `me` for a sent one.
+  - when: sender.dxcc == 'HB'
+    send:
+      - { name: rst, type: rst }
+      - { name: canton, type: enum, vocabulary: hb-cantons }
+  - else:
+      send:
+        - { name: rst, type: rst }
+        - { name: serial, type: serial, min_digits: 3 }
+
+scoring:
+  score_type: claimed
+
+  reference_data: # a list, not a single string, since a contest may pin more than one dataset
+    - { name: cty, version: cty-3501 }
+    - { name: hb-cantons, version: "iso-3166-2:CH" } # not invented: the 26 cantons are an ISO list
+
+  derive:
+    worked.dxcc: resolve_dxcc(worked.call)
+    worked.cont: resolve_continent(worked.call)
+
+  # (1.6): the same station counts once per band and per mode.
+  # `mode` is the concrete mode, not the group — that is what makes
+  # (2.3) "one QSO per digital mode per station and band" fall out for free.
+  # A dupe key is a path. `band` and `mode` are free-standing QSO values,
+  # `worked.call` is the station worked. Compared as a plain string — Helvetia
+  # declares no normalisation, so none happens.
+  dupe: [worked.call, band, mode]
+
+  qso_points:
+    # Order is load-bearing. First match wins.
+    # (2.6.1): an SWL scores a flat 3 points per heard QSO. Reads the
+    # `transmitters` dimension. Must stay first — move it down and every SWL
+    # log silently scores like a transmitting station. Silent, total, passes
+    # every syntax check.
+    - when: me.transmitters == 'swl'
+      then: 3
+    # (2.6): contact with Switzerland
+    - when: worked.dxcc == 'HB'
+      then: 10
+    # (2.6): outside own continent
+    - when: worked.cont != me.cont
+      then: 3
+    # (2.6): within own continent
+    - else: 1
+
+  multipliers:
+    # (2.6): canton and DXCC entity (Switzerland included), per band.
+    # Note the asymmetry: the canton is *received* (a callsign does not reveal
+    # it), the DXCC entity is *derived*. Both are multiplier sources.
+    - { source: received.canton, scope: per_band }
+    - { source: worked.dxcc, scope: per_band }
+
+  # (1.2) "QSO mit der eigenen Mannschaft sind ungültig" is expressed here as
+  # a normal validity requirement rather than as a dedicated constraint type.
+  qso_valid:
+    - when: "not (worked.call in me.team_members)"
+      reason: "contacts within one's own team do not count (1.2)"
+
+  # (2.7)
+  formula: sum(qso_points) * count(multipliers)
+
+constraints:
+  # Every entry is a type from the closed catalogue; `applies_to` is a
+  # selector.
+  - type: operating_time # (2.8)
+    applies_to: { operator: single-op }
+    min_off_total: PT6H
+    max_off_periods: 2
+    must_be_logged: true # OFFTIME in the Cabrillo SOAPBOX
+
+  - type: signal_limit # (1.8)
+    max_signals: 1
+    # The rules say only "ein Signal" without saying per what. Read as
+    # station-wide, which is what the earlier `single_signal: true` meant.
+    # CQ WW says per band explicitly — the difference is real, so this reading
+    # needs checking against chapter 1.8 before 1.0.
+    scope: per_station
+
+  - type: location_fixed # (1.3)
+    value: true
+
+  - type: location_region # (1.3): Helvetia is the explicit exception
+    required: false
+
+  # A permission has three values, not two.
+  - type: qso_alerting # (1.8): DX cluster, skimmer
+    permission: permitted
+
+  - type: self_spotting # (1.8)
+    permission: forbidden
+
+  - type: remote # (1.8)
+    permission: permitted
+
+  # There is no `own_team_qsos` constraint type — see `qso_valid` above.
+
+# The team roster is data the ENTRANT declares, so it belongs in the
+# profile. `multiple: true` is the cardinality marker — the first
+# list-valued profile field, and an absent one is an EMPTY list, not an
+# absent value, so `in` stays total.
+operator_profile:
+  - { name: team_members, type: callsign, multiple: true, required: false, used_for: scoring }
+
+primitives:
+  # Objects with a mandatory `version`. Contracts and test vectors live
+  # in the spec repo, one file per primitive.
+  - { name: resolve_dxcc, version: "1" }
+  - { name: resolve_continent, version: "1" }
+
+conformance:
+  # `scoring` here reads `me.transmitters` and `me.cont`, so one case is
+  # not enough. The two profiles below differ in `me.cont`, which is exactly
+  # the field the points table branches on.
+  #
+  # Case A — a Swiss entrant. Contacts inside Switzerland pay 10, everything
+  # outside Europe pays 3, the rest pays 1.
+  - operator:
+      call: HB9HIL
+      dxcc: HB
+      cont: EU
+      category: soab-mixed-hp
+    log:
+      - { time: "2026-04-25T13:04Z", band: 20m, mode: CW, call: HB9AA, rst: 599, canton: ZH } # 10
+      - { time: "2026-04-25T13:07Z", band: 20m, mode: CW, call: DL1ABC, rst: 599, serial: "003" } # 1
+      - { time: "2026-04-25T13:12Z", band: 20m, mode: CW, call: W1AW, rst: 599, serial: "011" } # 3
+      - { time: "2026-04-25T13:20Z", band: 40m, mode: SSB, call: HB9AA, rst: 59, canton: ZH } # 10
+      - { time: "2026-04-25T13:24Z", band: 40m, mode: SSB, call: HB9BB, rst: 59, canton: BE } # 10
+      - { time: "2026-04-25T13:31Z", band: 40m, mode: SSB, call: HB9AA, rst: 59, canton: ZH } # dupe
+    expected:
+      # Computed by hand from the rules. This is the independent truth the
+      # reference engine gets checked against, not the other way round.
+      #   points   10 + 1 + 3 + 10 + 10                         = 34
+      #   mults    20m cantons {ZH} = 1, dxcc {HB, DL, K} = 3
+      #            40m cantons {ZH, BE} = 2, dxcc {HB} = 1      =  7
+      #   score    34 * 7                                       = 238
+      #
+      # This case depends on the absent-value rule: DL1ABC and W1AW send a
+      # serial, not a canton, so `received.canton` is absent for those QSOs
+      # and contributes nothing. Under the rejected reading — absence
+      # counting as a value of its own — the same log would score 272. Do
+      # not change these numbers without changing that rule.
+      qso_points: 34
+      multipliers: 7
+      claimed_score: 238
+
+  # Case B — a North American entrant, same document. This is the half case A
+  # cannot reach: `worked.cont != me.cont` is TRUE for European stations here
+  # and FALSE for them in case A, and the "same continent" fall-through fires
+  # on a US station instead of a European one.
+  - operator:
+      call: W1XYZ
+      dxcc: K
+      cont: NA
+      category: soab-mixed-hp
+    log:
+      - { time: "2026-04-25T13:05Z", band: 20m, mode: CW, call: HB9AA, rst: 599, canton: ZH } # 10, Switzerland wins first
+      - { time: "2026-04-25T13:09Z", band: 20m, mode: CW, call: HB9BB, rst: 599, canton: BE } # 10
+      - { time: "2026-04-25T13:15Z", band: 20m, mode: CW, call: DL1ABC, rst: 599, serial: "003" } # 3, EU != NA
+      - { time: "2026-04-25T13:22Z", band: 20m, mode: CW, call: W1AW, rst: 599, serial: "011" } # 1, NA == NA
+    expected:
+      #   points   10 + 10 + 3 + 1                              = 24
+      #   mults    20m cantons {ZH, BE} = 2, dxcc {HB, DL, K} = 3 = 5
+      #   score    24 * 5                                       = 120
+      # Note which rule each QSO takes: the Switzerland rule sits ABOVE the
+      # continent rules, so an HB station pays 10 regardless of where the
+      # entrant is. W1AW takes the `else` branch here and the third rule in
+      # case A — same log line, different rule, because `me.cont` differs.
+      qso_points: 24
+      multipliers: 5
+      claimed_score: 120

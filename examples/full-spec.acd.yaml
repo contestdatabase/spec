@@ -1,0 +1,1075 @@
+# full-spec.acd.yaml — the running union of every ACD construct
+#
+# This is not a real contest. It is a fictional document that carries every
+# block and every field the format has, each one in its most general form.
+# It exists so the JSON Schema can be written and tested against a single
+# file.
+#
+# Rules for this file:
+#   1. A construct only enters the body once a real, hand-authored contest
+#      needed it.
+#   2. Where a shorthand and a general form exist, the body carries the
+#      general form and the shorthand appears as a comment. The schema has
+#      to accept both, but only one of them has to be readable.
+#
+# ACD IS DECLARATIVE, NEVER EXECUTIVE — a document describes rules; it does
+# not run them. Where a contest appeared to compute something, the question
+# was always whether the computation could be NAMED instead of written out.
+
+# --------------------------------------------------------------------------
+# Document envelope
+# --------------------------------------------------------------------------
+# A document states which spec version it follows, which version of itself
+# it is, and where it sits in the lifecycle. The status model existed in the
+# prose and in the planned database, but not in the document.
+acd: "0.1" # spec version this document conforms to
+version: 1 # contest version, append-only -> acd:<uuid>@<version>
+status: draft # draft | published | superseded
+
+# --------------------------------------------------------------------------
+# identity — who the contest is, permanently
+# --------------------------------------------------------------------------
+# The uuid is the identifier. It is what the acd: reference and the URL
+# carry, it never changes across versions, and it is the one field a
+# consumer may pin. `name` is a label and may change — a change to it does
+# NOT create a new version, because no rule changed. How a contest is
+# displayed is the consumer's decision, not the registry's.
+identity:
+  uuid: 00000000-0000-4000-8000-000000000000 # the identifier, never changes
+  # The human handle, in ACD's own namespace. Not a Cabrillo or ADIF name:
+  # this contest has neither in one case and both in another, so neither can
+  # be the handle. Stable for the life of the contest; the uuid stays the
+  # identifier a consumer pins.
+  slug: full-spec
+  name: "Full Spec Reference"
+  sponsor: "contestdatabase.org"
+  # The closed list of category dimensions does not rest on Cabrillo's
+  # CATEGORY-* headers. A dimension is a property the ENTRANT DECLARES when
+  # submitting; a Cabrillo header is the usual sign of that, and EDI's
+  # `PSect` is the same sign in another form. The list stays closed because
+  # six hand-written contests needed exactly these dimensions.
+  # `log_format` says which envelope the submission uses; where the mapping
+  # is not mechanical, each category carries `native_token` (see
+  # `categories`). An EDI contest leaves `cabrillo_name` unset.
+  cabrillo_name: FULLSPEC # Cabrillo CONTEST: token, not invented
+  log_format: cabrillo # cabrillo | edi
+  # Every contest stands alone (arrl-dx-ssb): CW and Phone are two
+  # documents, two UUIDs, two version chains, and there is NO link between
+  # them — no `extends`, and no shared grouping key either. Cabrillo and
+  # ADIF independently agree: both list ARRL-DX-CW and ARRL-DX-SSB as
+  # separate contests, neither has a parent "ARRL-DX". Cost accepted
+  # knowingly: drift between two near-identical documents cannot be found
+  # by machine.
+  # `adif_contest_id` is the ADIF sibling of `cabrillo_name` — the former
+  # goes once into the submission header, the latter into EVERY logged QSO
+  # record. Absent means ADIF has no entry for this contest
+  # (iaru-r1-145mhz is that case); absence is a true statement, never a
+  # placeholder.
+  adif_contest_id: FULLSPEC # a value of ADIF's Contest ID enumeration
+  rules_url: https://example.invalid/rules
+  rules_language: de # helvetia 1.12: which language is normative
+
+# --------------------------------------------------------------------------
+# schedule — when it happens
+# --------------------------------------------------------------------------
+schedule:
+  # The recurrence stays in words on the definition. Concrete dates live on the
+  # instance, which is the only reproducibly scoreable level.
+  recurrence: "last full weekend of April"
+
+  # The definition carries `window` (helvetia 2.1). Time of day and
+  # duration are stable across years while only the date moves, so an
+  # instance becomes checkable against its definition instead of being
+  # checked against nothing. This is still not a recurrence engine —
+  # `recurrence` stays in words and the date stays hand-made on the
+  # instance.
+  # Both weekdays are written out and never derived: ARRL SS ends on a
+  # Monday while its recurrence names a weekend.
+  window:
+    start: { weekday: saturday, time: "13:00" }
+    end: { weekday: sunday, time: "12:59" }
+    duration: PT24H
+    timezone: UTC # always UTC, spelled out rather than assumed
+
+# --------------------------------------------------------------------------
+# operating — where on the radio
+# --------------------------------------------------------------------------
+operating:
+  bands: [160m, 80m, 40m, 20m, 15m, 10m] # ADIF band names
+  band_plan: "IARU contest segments"
+
+  # Modes come from ADIF, the mode dimension of a category comes from
+  # Cabrillo. Two vocabularies, deliberately separated.
+  modes: [CW, SSB, RTTY, PSK31, PSK63]
+
+  # An open enum in the rules ("RTTY, PSK31, PSK63 usw.") cannot be
+  # validated, so it is enumerated above and grouped here. Categories
+  # reference a group, `dupe` references the concrete mode.
+  mode_groups:
+    digital: [RTTY, PSK31, PSK63]
+
+  # Same shape as mode_groups (cq-wpx-ssb). WPX pays 3 points for a DX
+  # contact on the high bands and 6 on the low ones, so the band stops
+  # being only a dupe key and a multiplier scope and becomes an input to
+  # the points rule.
+  band_groups:
+    low: [160m, 80m, 40m]
+    high: [20m, 15m, 10m]
+
+# --------------------------------------------------------------------------
+# power_classes — no home in the original model
+# --------------------------------------------------------------------------
+# Separate from `categories` because a class can be mode-dependent, and because
+# several categories share the same class.
+power_classes:
+  high: { max_watts: 1000 }
+  low: { max_watts: 100 }
+  qrp: { max_watts_by_mode: { CW: 5, SSB: 10, digital: 5 } } # key may be a mode or a mode_group
+
+# --------------------------------------------------------------------------
+# categories — no home in the original model
+# --------------------------------------------------------------------------
+# Scoring branches on the category (helvetia 2.6.1: an SWL scores a flat 3
+# points instead of the 10/1/3 table), so a category cannot be an opaque name.
+# Dimensions follow Cabrillo CATEGORY-OPERATOR / -BAND / -MODE / -POWER /
+# -ASSISTED / -TRANSMITTER.
+#   id     stable machine reference, referenced from qso_points and constraints
+#   label  the sponsor's exact wording, never normalized
+# Dimension values need not partition the field, and a dimension need not
+# be set in every category (iaru-r1-145mhz). IARU's SO section takes any
+# power while SO-LP takes 100 W, so `so` carries no `power` at all and the
+# two sections overlap; the 6H section is open to any number of operators
+# and lies across single-op and multi-op.
+# THE SELECTOR COMPARES DECLARED VALUES, NOTHING ELSE: `applies_to: { power:
+# low }` does NOT match a category that has no `power` key — neither does
+# `except`. The other reading is the intuitive one and is wrong here, because
+# IARU's antenna limit is part of the DEFINITION of section SO-LP and does not
+# apply to a 100 W entrant in SO.
+# No `power: any` value: it would cost every dimension a vocabulary entry that
+# appears in no log format, and create a second way of saying nothing. Gate 2
+# warns instead when a dimension is set in some but not all categories — the
+# rare case a human should look at.
+categories:
+  - id: soab-mixed-hp
+    label: "SOAB-Mixed-HP"
+    operator: single-op # Cabrillo: single-op | multi-op | checklog
+    band: all # all | 160m | 80m | ...
+    mode: mixed # Cabrillo vocabulary, lower case: cw | digi | fm | rtty | ssb | mixed
+    power: high # a key of power_classes
+
+  - id: soab-cw-lp
+    label: "SOAB-CW-LP"
+    operator: single-op
+    band: all
+    mode: cw
+    power: low
+    note: "Pilot 2021-2022" # free text, never machine-read
+
+  # A dimension says only against whom an entry is ranked, never what it
+  # may do. The closed list is operator, band, mode, power, assisted,
+  # transmitters, station, time — and nothing else.
+  # That list rests on the ENTRANT'S DECLARATION, not on Cabrillo — a
+  # CATEGORY-* header is the usual sign of the declaration, and EDI's
+  # `PSect` is the same sign in another envelope. Where the mapping is not
+  # mechanical (EDI folds several dimensions into one sponsor-chosen token
+  # such as `SOLP`), the category carries it verbatim:
+  #
+  #   - id: so-lp
+  #     operator: single-op
+  #     power: low
+  #     native_token: SOLP     # only when the mapping is not mechanical
+  #
+  # `native_token` is an output detail and never an input to scoring — no
+  # expression may read it. A Cabrillo contest leaves it out, because its
+  # headers follow from the dimensions. Where a dimension also
+  # narrows what is permitted, that narrowing is a constraint with `applies_to`
+  # on the dimension value, see the two `qso_alerting` entries below.
+  # `requires_log_fields` used to sit here and is now the
+  # `required_log_fields` constraint, because an obligation is not a
+  # ranking merit.
+  - id: ms-high
+    label: "Multi-Operator Single Transmitter High"
+    operator: multi-op
+    band: all
+    mode: ssb
+    power: high
+    assisted: true
+    transmitters: one # one | two | limited | unlimited | swl
+
+  # CQ WW has 42 Single-Operator categories alone (3 power x 2 assisted x 7
+  # band choices, cq-ww-ssb). Written out by hand the combinatorial
+  # structure — the actual content — drowns in repetition and no diff over
+  # it is reviewable.
+  # `expand` is a cross product over one or more dimensions with
+  # `{dimension}` templating in `id`, `label` and any dimension value.
+  # Three rules and no more: placeholders name only dimensions THIS
+  # `expand` lists (no expression, no call, no formatting); the order is
+  # declaration order, first key varying slowest; and EXPANSION RUNS
+  # FIRST, before every other check — otherwise `applies_to: { ids:
+  # [so-high-20m] }` could not be validated at all, because that id
+  # appears nowhere in the source.
+  # No `except` in 1.0: ARRL DX excludes QRP from multi-single by simply
+  # writing a shorter list.
+  # A category without `expand` is the single case, so nothing above changes.
+  - id: so-{power}-{band}
+    label: "Single Operator {band} {power}"
+    operator: single-op
+    band: "{band}"
+    mode: ssb
+    assisted: false
+    expand:
+      power: [high, low, qrp]
+      band: [all, 160m, 80m, 40m, 20m, 15m, 10m]
+
+  - id: md
+    label: "Multi-Operator Distributed"
+    operator: multi-op
+    band: all
+    mode: ssb
+    power: high
+    assisted: true
+    transmitters: unlimited
+    station: distributed # a CATEGORY-STATION value, verified
+
+  # `eligibility` is allowed on a CATEGORY too (arrl-ss-ssb), with exactly
+  # the meaning it has on an overlay — prose about a property of the
+  # PERSON, never machine-read. No new construct, a second legal place for
+  # an existing field. The dividing line, so it does not become a dumping
+  # ground: what an entrant may DO is a constraint, what an entrant must BE
+  # is `eligibility`.
+  # The other half of HCAT.4 — the station must sit on campus — is not a
+  # property of a person and stays a constraint; `region` at a
+  # `declarable` type is explicitly free text and the conditional waiver
+  # goes in its `note` on `location_region`.
+  # The institution-type grouping next to it is NOT a dimension, and the
+  # reason sharpens the rule — a dimension is what the ENTRANT declares;
+  # the Cabrillo header is the symptom, not the cause. Nobody ever
+  # declares the type of institution.
+  - id: school
+    label: "School Club"
+    operator: multi-op
+    band: all
+    mode: ssb
+    station: school
+    assisted: true
+    eligibility: >
+      operated only by currently enrolled students, faculty and staff of the
+      institution; alumni may participate but not alone (HCAT.4.2)
+    # First category with no `power` dimension at all: SS states outright that
+    # School Club has no power sub-categories, so the axis genuinely does not
+    # exist there rather than being forgotten.
+
+  # The vocabulary is settled: `swl` is a CATEGORY-TRANSMITTER value, not a
+  # CATEGORY-OPERATOR one. The category was on the wrong axis; no
+  # vocabulary is invented and nothing needs justifying.
+  # Open, deliberately deferred, and unrelated to vocabulary: an SWL logs
+  # a heard contact with three callsigns, which may not be a QSO in the
+  # ACD sense at all, and Helvetia 1.7 adds a sliding-window dupe rule
+  # that `dupe` cannot express — it would need log state that the engine
+  # does not keep across QSOs. Until it is decided the category is
+  # declarable and its log is not scoreable.
+  - {
+      id: swl,
+      label: "SWL",
+      operator: single-op,
+      transmitters: swl,
+      band: all,
+      mode: mixed,
+    }
+
+# --------------------------------------------------------------------------
+# definitions — terms the sponsor names and then uses
+# --------------------------------------------------------------------------
+# A sponsor names a term in its glossary and then uses it (arrl-dx-ssb).
+# "W/VE station" appears in three rules (who may work whom 2.3, who sends
+# what 4.2, what is a multiplier 5.2.2/5.2.3) and a fourth time as
+# `me.wve`, which is declared in another block entirely. Writing the test
+# out four times drifts, and the sponsor's own term disappears from the
+# machine-readable document.
+# Why this is compatible with "declarative, never executive" while the
+# computed-points case (see `qso_points` below) was not: a NAMED
+# expression gives the language no new capability. The same test may
+# already stand in any `when`; nothing new is computed and no new
+# position is evaluated. The computed-points case was the opposite —
+# there the expression would have needed real new power (`floor`,
+# arithmetic, a primitive call in a new place), and that is exactly what
+# was refused.
+# Paths inside `expr` carry NO prefix; they bind to each entry in
+# `applies_to`, which is how one definition serves `me.` and `worked.` at
+# once. Purely boolean, and a definition may not call another one.
+definitions:
+  wve:
+    applies_to: [me, worked]
+    expr: "dxcc in ['K', 'VE']"
+
+# --------------------------------------------------------------------------
+# exchange — a list of branches, not a flat list of elements
+# --------------------------------------------------------------------------
+# What a station sends can depend on where that station is (helvetia 2.5.1 /
+# 2.5.2). The break showed up on the first contest, so the conditional form
+# is the base model and the flat list is the degenerate case with a single
+# unconditional branch.
+#
+# `sender` is the only prefix whose binding depends on the viewing direction:
+# for a received exchange it is the worked station, for a sent one it is you.
+# `me`, `worked` and `received` are fixed. Must be spelled out in the spec.
+exchange:
+  - when: sender.dxcc == 'HB'
+    send:
+      - { name: rst, type: rst }
+      - { name: canton, type: enum, vocabulary: hb-cantons }
+  - else:
+      send:
+        - { name: rst, type: rst }
+        # WPX runs one serial sequence per band for Multi-Two and the
+        # multi-transmitter classes, one per contest for everyone else
+        # (cq-wpx-ssb) — a property of a single element that depends on
+        # the ENTRANT'S OWN category. Wherever a scalar is allowed,
+        # `{ by_category: {...} }` is allowed too. Pure data, no
+        # expression. The same construct carries the entrant's precedence
+        # later in this file.
+        - name: serial
+          type: serial
+          start: 1
+          min_digits: 3
+          scope:
+            by_category:
+              default: per_contest
+              multi-two: per_band
+              multi-unlimited: per_band
+              multi-distributed: per_band
+        # "Power as a number or abbreviation" (arrl-dx-ssb 4.2.2), and the
+        # worked example in the ARRL rules answers "59 KW". An element has
+        # exactly ONE type, and the sponsor allows both, so the type is
+        # `string`. `text_values: [KW]` is GONE — it was a union type for
+        # a value nothing reads, and it did not answer the only question
+        # that matters ("is KW 1000 or 1500?") either. ADIF makes the
+        # same choice: TX_PWR is a Number in watts and there is no text
+        # power field at all; `59 KW` would land in ADIF's SRX_STRING
+        # catch-all.
+        # `unit` stays, informative, allowed on `number` and `string`.
+        - name: power
+          type: string
+          unit: watts
+        # The first contest in which the callsign is a required exchange
+        # element (arrl-ss-ssb 4.3) and not merely the identity of the
+        # station worked. `type: callsign` exists.
+        # The premise that Cabrillo's SS QSO line carries the callsign
+        # twice was CHECKED AND IS WRONG: the line has the ordinary shape
+        # (mycall + sent exchange, hiscall + received exchange), so
+        # `received.call` and `worked.call` are the same value in every
+        # log format that exists.
+        # The real finding underneath is different and worth keeping: the
+        # `exchange` block describes WHAT IS SENT, not what the log
+        # format writes down. The two do not coincide.
+        # ADIF has no callsign type either — CALL is a plain String — and
+        # says nothing about comparing or normalizing callsigns.
+        - { name: call, type: callsign }
+        # The check is the last two digits of a year and the leading zero
+        # carries meaning — a station licensed in 2005 sends `05`
+        # (arrl-ss-ssb). `number` eats it, `enum` is not a vocabulary, so
+        # it is a `string` with `length: 2`.
+        # `length` is THE one shape constraint: an exact character count,
+        # allowed on `string`, `callsign` and `locator`. NO `pattern` — a
+        # regular expression in an element field is the same foreign code
+        # in the same scorer as one in a `when`, which the expression
+        # language already forbids. A character count is a fact; a
+        # pattern is a program.
+        # (ADIF has no shape mechanism at all, neither length nor
+        # pattern — form sits in its data types or in prose. Here we go
+        # beyond it.)
+        # The other half was already settled: the field belongs in
+        # `operator_profile`, which makes SS 4.4.2 ("the same check
+        # throughout the contest") true by construction instead of by
+        # rule.
+        - { name: check, type: string, length: 2 }
+        # A Maidenhead locator (iaru-r1-145mhz). Not an enum (32 400
+        # six-character squares per field, published by nobody as a
+        # list), not a number, and as a string it loses the structure
+        # `qrb` computes from. ADIF's GridSquare data type is exactly
+        # this, so the type is not invented vocabulary — and its four
+        # steps (2, 4, 6, 8 characters) are the only legal values of
+        # `length` here.
+        # `chars` is GONE: it was the same need as the check field's
+        # `length` arriving from a second sponsor, so there is ONE field,
+        # not two type-specific ones.
+        # The other half — on 50 MHz a four-character locator from
+        # outside Region 1 gets "MM" appended — is answered by the
+        # general rule and needs no new construct: a RECEIVED VALUE IS
+        # NEVER REWRITTEN. The scored value is derived and named:
+        #   derive: { qso.their_locator: pad_locator(received.locator) }
+        # `pad_locator` is NOT taken into the spec — no document in the
+        # corpus needs it.
+        - { name: locator, type: locator, length: 6 }
+        # An element whose VALUE the document determines (arrl-ss-ssb).
+        # SS 4.2 prints a table mapping the entrant's own category to one
+        # of six letters. Same `by_category` wrapper as `scope` above —
+        # the second independent instance is what turned the
+        # serial-scope case from a WPX curiosity into a general
+        # construct. The mapping is deliberately NOT invertible (six
+        # letters cover nine categories), so it always reads away from
+        # the category, never towards it.
+        - name: precedence
+          type: enum
+          vocabulary: ss-precedence
+          value:
+            by_category:
+              so-qrp: Q
+              so-low: A
+              so-high: B
+              sou-qrp: U
+              sou-low: U
+              sou-high: U
+              ms-low: M
+              ms-high: M
+              school: S
+
+# The degenerate case is a single branch with no `when` — confirmed against
+# cq-ww-ssb, which sends RS + zone unconditionally. No second construct and no
+# "always" keyword needed:
+#
+#   exchange:
+#     - send:
+#         - { name: rs, type: rst }
+#         - { name: zone, type: enum, vocabulary: cq-zones }
+#
+# The seven element types, now a closed list:
+#   rst | serial | enum | number | string | callsign | locator
+# `number` came with cq-ww (zone), `string` and `callsign` with arrl-ss (check,
+# call), `locator` with iaru-r1-145mhz. A type not on the list is a validation
+# error; a new one is a spec change with a version bump.
+# `rst` adapts to the mode: 59 on SSB, 599 on CW. An `enum` element names a
+# vocabulary, which must resolve to an entry in scoring.reference_data.
+
+# --------------------------------------------------------------------------
+# scoring
+# --------------------------------------------------------------------------
+scoring:
+  score_type: claimed # claimed only; adjudicated is explicitly out of scope
+
+  # A list, not a single cty.dat string. A contest can need several
+  # datasets, and every one of them is version-pinned — an unpinned
+  # dataset makes a score unreproducible.
+  # National vocabularies are never invented: cite an external standard.
+  reference_data:
+    - { name: cty, version: cty-3501 } # AD1C
+    - { name: hb-cantons, version: "iso-3166-2:CH" } # the 26 cantons are an ISO list
+    # A contest may define its own country list (cq-ww-ssb) — CQ WW uses
+    # "DXCC entities + the WAE list + IG9/IH9", which is neither of the
+    # two, and CQ publishes it only as one sentence of prose.
+    # A DATASET IS PINNED TO THE ARTIFACT THAT ACTUALLY CARRIES IT, never
+    # to the prose describing it. For CQ WW that artifact is cty.dat: an
+    # entry whose primary prefix starts with `*` is valid for CQ WW and
+    # WAE only (`*IG9` for African Italy is the maintainer's own
+    # example), the file is serially versioned, and widespread logging
+    # software reads exactly that bit — N1MM+ has a per-contest switch
+    # for it. The list is not unversioned, it is versioned somewhere else
+    # than one looks.
+    # A dataset with no findable versioned artifact must NOT be pinned at
+    # all; a document that names one anyway claims a reproducibility it
+    # lacks.
+    - { name: cqww-countries, version: cty-3501 }
+    - { name: prefix-allocations, version: "itu-2024" } # cq-wpx-ssb
+    # arrl-ss-ssb: third contest-specific list from a publisher who does not
+    # version it, and the first whose rules text has drifted away from
+    # its own list — SS 5.2 says "Sections plus Northern Territories"
+    # while the list carries the Canadian territories as one section,
+    # `TER`. Pinning is what makes that visible.
+    - { name: arrl-sections, version: "2024" }
+
+  # This is NOT a format problem, and was checked before being written
+  # off: CQ WW's zero-point rule says "stations in the same country" in
+  # the POINTS section while the three lists are named only in the
+  # MULTIPLIER section. Whether mainland Italy working IT9 scores 0 or 1
+  # is not answered by the rules, the FAQ, the committee blog or any
+  # traceable ruling.
+  # The document is unambiguous anyway, and unavoidably so: `worked.country`
+  # comes from a `derive` against a NAMED dataset, and the points rule compares
+  # that field. Which is the danger — a document that quietly settles a
+  # contested reading looks like a transcription and is an interpretation.
+  # Hence an editorial duty (Gate 1, not checkable by any validator): where a
+  # document resolves an ambiguity of the source, a `note` MUST say so and
+  # cite the rule. Same move as `enforcement: advisory` — the format
+  # cannot remove the uncertainty, but it can stop it from becoming
+  # invisible.
+  #
+  # Derived fields, computed by a primitive before any rule is evaluated.
+  # Once two datasets can answer "which country" (cq-ww-ssb), the
+  # primitive has to name the one it resolves against. The name must
+  # match an entry in reference_data — otherwise it is invented
+  # vocabulary again. Helvetia had exactly one country source, so the
+  # binding stayed implicit.
+  # A primitive that cannot resolve yields an absent value, not an
+  # error — scoring continues.
+  derive:
+    worked.cont: resolve_continent(worked.call, cty)
+    worked.dxcc: resolve_country(worked.call, cty)
+    worked.country: resolve_country(worked.call, cqww-countries) # same primitive, other list
+    worked.prefix: resolve_wpx_prefix(worked.call, prefix-allocations)
+    # `derive` may now write into `qso.*` as well as `worked.*`
+    # (iaru-r1-145mhz). A distance belongs to the PAIR, not to the
+    # station worked, and the three free-standing values (band, mode,
+    # time) showed the category existed without being extensible. It is
+    # now. Still exactly one primitive call — the rule that a derived
+    # field is a lookup, never a calculation, is unchanged.
+    qso.qrb: qrb(me.locator, received.locator)
+    # "W/VE station" does NOT go here (arrl-dx-ssb). `derive` stays
+    # exactly one primitive call; the named term moves to `definitions:`
+    # below. Two proposals tried to widen this one field from opposite
+    # directions — one wanted an expression, the other a lookup table —
+    # and both were refused.
+
+
+  # `qso_valid` is a list of REQUIREMENTS that must ALL hold (arrl-dx-ssb) —
+  # unlike `qso_points`, order carries no meaning here. Every entry names
+  # its rule, because the yield of an engine is the reason, not the
+  # number.
+  # Invalid is not the same as zero points, and both cases are real: CQ WW's
+  # own-country contact scores 0 and still carries a multiplier and is still a
+  # duplicate candidate. An invalid contact contributes to NOTHING — no points,
+  # no multiplier, not even a dupe key — and still belongs in the log.
+  # Helvetia's `own_team_qsos` catalogue type folds in here and is deleted
+  # from the constraint catalogue; it was the same concept as an
+  # unparameterised switch.
+  #
+  # An entry may omit `when` and carry only `enforcement: advisory` plus
+  # `reason` (iaru-r1-145mhz). IARU excludes EME and repeater contacts and
+  # invalidates any QSO whose exchange came through a secondary channel —
+  # and no log says whether a contact went via the moon or a chat window
+  # was open. Such a rule now has a place instead of vanishing, which made
+  # the document claim the contest did not have it.
+  # This closes an asymmetry: `constraints` has carried an enforceability
+  # axis and `qso_valid` had none. Only two levels here, not three —
+  # `declarable` is unproven for a single contact, so it stays out.
+  # Guardrails against using `advisory` as a dumping ground, all static:
+  # `reason` is mandatory, `advisory` with a `when` is an error, and `reason`
+  # must cite a rule.
+  #
+  # Three-valued logic in `qso_valid` is resolved by the SOURCE of the
+  # absence, not by the requirement (arrl-ss-ssb raised it, iaru-r1-145mhz
+  # supplied the third case): a missing RECEIVED element invalidates the
+  # QSO; a failed `derive` does not. Three sponsors, three cases, no
+  # exception — ARRL DX must not drop a QSO over an unresolvable prefix,
+  # ARRL SS must drop one with no section, IARU must drop one with no
+  # locator. Does not apply to `advisory` entries, which are never
+  # evaluated.
+  #
+  # "Contacts logged after 24 hours of operating do not count"
+  # (arrl-ss-ssb) needs the accumulated operating time of every preceding
+  # QSO — the log as a whole, in order. That is deliberately outside the
+  # expression language, so the rule is NOT a `qso_valid` entry: it is
+  # `on_exceed: qsos_do_not_count` on the `operating_time` constraint
+  # below. Consequence worth keeping in view: `qso_valid` stays stateless
+  # and keeps describing the CONTACT, and `constraints` becomes an input
+  # to scoring for the first time.
+  #
+  # arrl-ss also shows the third shape: a requirement over `received.*`
+  # rather than over `worked.*`, because SS's "W/VE station" is not
+  # derivable from a callsign at all.
+  qso_valid:
+    - when: worked.wve != me.wve
+      reason: "W/VE stations may only contact DX stations, and vice versa (2.3)"
+    - when: me.band == 'all' or band == me.band
+      reason: "a single-band entry scores only its band of entry (HCAT.3.5)"
+    # `in` keeps a LITERAL list on its right (arrl-ss-ssb), or a path
+    # whose value is a list, as in `me.team_members` below. A dataset
+    # name is not a value of the language, and 85 ARRL sections cannot be
+    # written out — so the lookup is a primitive, `is_in_dataset`. The
+    # other road would have added a fifth type (the dataset) and a
+    # search inside an expression. It costs arrl-ss its empty primitive
+    # list; the finding underneath survives anyway, since that document
+    # still looks nothing up for points or multipliers.
+    - when: is_in_dataset(received.section, arrl-sections)
+      reason: "W/VE stations may only contact other W/VE stations (SS 2.1)"
+    # A `definitions` name is DOCUMENT-LOCAL. ARRL DX and ARRL SS use the
+    # term "W/VE station" for two different sets — Hawaii is a DX station
+    # in one and a full entrant in the other — same sponsor, same
+    # glossary. A shared definitions collection would have silently done
+    # the wrong thing.
+    - enforcement: advisory
+      reason: "contacts via active repeaters and EME do not count for points (IARU 5.1)"
+    - when: "not (worked.call in me.team_members)"
+      reason: "contacts within one's own team do not count (helvetia 1.2)"
+
+  # The key that makes a contact a duplicate. Free list of fields, because the
+  # set differs per contest. ARRL DX drops `mode` — the contest is single-mode,
+  # so carrying it would be a constant. ARRL SS drops `band` as well, because
+  # rule 2.2 says a station may be contacted only once regardless of band.
+  # IARU Region 1 drops `mode` for the opposite reason to ARRL DX: it is the
+  # only MULTI-mode contest of the six, and its rule says a station may be
+  # worked once per band regardless. Five contests, four different keys, no
+  # change to the construct: the free list is demonstrated, not merely
+  # plausible.
+  # Two changes here.
+  # (1) A dupe key is a PATH, never a bare name. `band`, `mode` and `time` are
+  # free-standing QSO values and stay as they are; `call` alone is ambiguous
+  # the moment a contest also carries a callsign in the exchange, so it is
+  # written `worked.call`. Costs six documents one line each, and it is what
+  # makes a DERIVED key writable at all.
+  # (2) The comparison is a plain string comparison and NEVER normalizes by
+  # itself. Where a sponsor declares a normalisation, the document says so:
+  #   derive: { qso.dupe_call: normalize_call(worked.call) }
+  #   dupe:   [qso.dupe_call, band]
+  # And the two sponsors do NOT agree, which is exactly why this cannot live in
+  # `type: callsign`: IARU defines under "Call Sign" that an added prefix or
+  # suffix makes no different call sign, so it normalizes. ARRL's COND.2.1 says
+  # the same words under MULTIPLE ENTRIES — a rule about submissions, not about
+  # dupes — so SS does not. Putting it in the type would have imposed one
+  # sponsor's rule on the other. `normalize_call` is a primitive, proven by
+  # iaru-r1-145mhz.
+  dupe: [worked.call, band, mode]
+
+  # Ordered, first match wins. The order is semantically load-bearing:
+  # reordering produces a silently wrong score that passes every syntax check.
+  # Once points depend on a band group as well as on the contact type
+  # (cq-wpx-ssb), the rule is a table and a flat ordered list is the
+  # wrong container — WPX needs 7 entries to say what fits in 4 rows, and
+  # the table structure disappears.
+  # Points can be computed instead of looked up (iaru-r1-145mhz): one
+  # point per kilometre, distance truncated, plus one.
+  # Decided DECLARATIVELY — the document names the calculation, it does not
+  # perform it. `then`/`else` takes one of three forms, told apart by a
+  # reserved key:
+  #   1. a number                       -> 6
+  #   2. { by_group: {...} }            -> keyed by a declared group
+  #   3. { value_of:, round:, plus: }   -> a transform of a derived value
+  # Form 3 contains NO expression: `value_of` takes a path and nothing else,
+  # and `round`/`plus` come from a closed vocabulary. Evaluation order is
+  # fixed — value, then round, then plus — because `floor` flips a whole point
+  # at a kilometre boundary.
+  # What this bought, and it is worth stating: with the transform form, NO
+  # `when`, `then` or `derive` in any of the six contests contains
+  # arithmetic. The only operator left in the whole corpus is the `*` in
+  # `formula`. So arithmetic and the ordering comparisons were struck
+  # from the main grammar — the expression language ended up smaller
+  # than it began.
+  # Two things the decision deliberately did not do: `floor` did not
+  # become a built-in, and the truncation did not move inside the
+  # primitive — the same rulebook awards 50 points instead of 1 for a
+  # same-square contact in its MGM legs, so rounding is the sponsor's
+  # policy, not a property of the calculation.
+  # Form 2 became explicit (`by_group:` instead of a bare map) in the same
+  # move, because forms 2 and 3 are both YAML maps. That changes an already
+  # decided construct and affects cq-wpx-ssb.
+  qso_points:
+    - when: me.operator == 'swl' # category-dependent, must stay first
+      then: 3
+    - when: worked.dxcc == 'HB'
+      then: 10
+    - when: worked.cont != me.cont
+      then: { by_group: { low: 6, high: 3 } } # keyed by operating.band_groups
+    - else: 1
+    # The IARU form, in place of the `else` above:
+    #   - else:
+    #       value_of: qso.qrb   # written by `derive`, see above
+    #       round: floor
+    #       plus: 1
+
+  # A source is either a received field or a derived one — note the asymmetry:
+  # a canton or a zone has to be received, a country is derived from the
+  # callsign. scope seen so far: per_band | once
+  # A source with no value for a QSO contributes nothing, and absence is
+  # never itself a multiplier value.
+  # A source carries an optional `when`, mirroring qso_points. Two
+  # independent contests forced the same shape — CQ WW needs it for
+  # "maritime mobile counts only for a zone multiplier", ARRL DX to pick
+  # between two multiplier definitions depending on which side of the
+  # contest the entrant is on. This is NOT the missing-value case above:
+  # there the value is missing, here it exists and must still be
+  # ignored, and a document may not lean on one to express the other.
+  multipliers:
+    - { source: received.canton, scope: per_band }
+    - { source: worked.dxcc, scope: per_band }
+    - { source: worked.country, scope: per_band, when: "not is_maritime_mobile(worked.call)" }
+    - { source: worked.prefix, scope: once } # cq-wpx-ssb: counted once, not per band
+
+  # A block a contest does not use is LEFT OUT, not written as an empty
+  # list — absent and empty mean the same thing to the schema
+  # (iaru-r1-145mhz). IARU Region 1's 145 MHz contest has no multipliers
+  # at all and no `qso_valid` requirement, and its formula is a bare
+  # `sum(qso_points)`. A document that wants to make an absence visible
+  # uses a comment; `primitives: []` in arrl-ss-ssb stays legal and
+  # simply carries no meaning the schema knows.
+  formula: sum(qso_points) * count(multipliers)
+
+# --------------------------------------------------------------------------
+# constraints
+# --------------------------------------------------------------------------
+# In scope: these affect eligibility rather than points, but a logging
+# program has to know them.
+#
+# A list of typed entries drawn from a closed catalogue. A `type` the
+# catalogue does not know is a validation error — that is the whole
+# point, since an open map cannot be validated and a logger cannot react
+# to a key it has never heard of.
+#
+# Every entry may carry `applies_to` and `except`. Whether an entry is
+# checkable, declarable or advisory is a property of its type and lives in
+# the catalogue, not here.
+constraints:
+  # A closed catalogue, not an open map. An unknown `type` is a
+  # validation error.
+  #
+  # `applies_to` and `except` are selectors, not lists: an object of `ids`
+  # and/or dimension names, keys AND-ed, list values OR-ed within one key.
+  # Absent means "all categories".
+  # `on_exceed` says what happens to contacts beyond `max_total`
+  # (arrl-ss-ssb, second instance iaru-r1-145mhz). One value, because one
+  # is proven: `qsos_do_not_count` — they contribute to nothing, exactly
+  # like an invalid QSO. Declared per instance and NOT normative for the
+  # type: five `max_total` instances exist across the six contests and
+  # only two name a consequence (ARRL SS 1.2, IARU for its 6-hour
+  # section). WPX and CQ WW say nothing, and a normative meaning would
+  # put words in their sponsors' mouths.
+  # Absent means the scorer reports the overrun and leaves the score alone.
+  # The real cost, whichever form: `constraints` is now an input to scoring,
+  # so the constraints/scoring split is breached for the first time. Better
+  # stated here than assumed silently.
+  - type: operating_time
+    applies_to: { operator: single-op }
+    max_total: PT36H # cq-wpx-ssb
+    min_off_total: PT6H # helvetia
+    min_off_period: PT60M
+    max_off_periods: 2
+    must_be_logged: true
+    on_exceed: qsos_do_not_count # arrl-ss-ssb 1.2
+
+  - type: band_change_rate
+    applies_to: { ids: [ms-high, ms-low] }
+    max_changes: 10
+    window: PT1H
+    # clock | sliding | unspecified — mandatory whenever `window` is set.
+    # `unspecified` is cq-ww-ssb's case: the rules say "per hour" without
+    # saying which, so a scorer must not enforce it.
+    window_type: clock
+    per_transmitter: true
+
+  - type: band_change_rate
+    applies_to: { ids: [ms-high] }
+    min_dwell: PT10M # cq-ww-ssb: the 10-minute rule, a dwell without a window
+
+  # Every field carrying a type's central PERMISSION is named `permission`
+  # and has three values — permitted | forbidden | restricted. `restricted`
+  # means neither wholly allowed nor wholly forbidden; a `note` is then
+  # MANDATORY and a logging program must not offer the feature without
+  # showing it. One answer for all six affected types instead of three
+  # special fields. Fields that merely qualify a permission
+  # (`receivers_offsite`, `new_multipliers_only`, `same_dxcc`) stay
+  # boolean.
+  - type: multiplier_station
+    applies_to: { ids: [ms-high, ms-low] } # cq-ww-ssb M/S
+    permission: permitted
+    new_multipliers_only: true
+
+  - type: signal_limit
+    max_signals: 1
+    scope: per_band # per_band | per_station — Multi-Multi runs six bands at once
+
+  - type: location_fixed
+    value: true
+    except: { station: distributed }
+
+  - type: location_region
+    required: false # helvetia 1.3: no requirement to operate from Switzerland
+  # Open: `region` means a named region, and SS wants "the institution's
+  # campus" — a place relative to the entrant, not a place on a map.
+  # Worse, the requirement lapses entirely if no on-campus station
+  # exists, and no catalogue entry can carry a conditional exemption.
+  # Likely answer is not a new field but a statement: `region` is free
+  # text at `declarable` level, because a declaration need not be
+  # machine-checkable.
+  - type: location_region
+    applies_to: { station: school }
+    required: true
+    region: "the institution's campus"
+
+  - type: station_extent
+    max_diameter_m: 500
+
+  - type: distributed_sites
+    applies_to: { station: distributed }
+    permission: permitted
+    same_dxcc: true
+    same_zone: true
+
+  # The same fact stated twice on purpose — `assisted` above picks the
+  # ranking, these two say what each ranking may use. Helvetia needs
+  # neither split and writes one unconditional entry instead.
+  - type: qso_alerting
+    applies_to: { assisted: false }
+    permission: forbidden
+  - type: qso_alerting
+    applies_to: { assisted: true }
+    permission: permitted
+
+  # IARU Region 1 is the proof case for `restricted`: it permits self-spotting
+  # "on all media except the DX Cluster", so neither `permitted` nor
+  # `forbidden` is true. No `except_media: [dx-cluster]` — that would demand a
+  # closed vocabulary of media (cluster, skimmer, RBN, chat, phone, social, and
+  # tomorrow something else) which nobody can close, and an unclosable
+  # vocabulary is a foreign body in a closed catalogue. Same construction as
+  # `enforcement: advisory`: a level that says "a machine cannot decide here",
+  # plus a forced textual reason.
+  - type: self_spotting
+    permission: restricted
+    note: "permitted on all media except the DX Cluster (IARU 4.3)"
+
+  - type: remote
+    permission: permitted
+    receivers_offsite: false
+
+  - type: required_log_fields
+    applies_to: { ids: [ms-high] }
+    fields: [transmitter]
+
+  # `own_team_qsos` is GONE from the catalogue. It was a type with one
+  # boolean and no parameters — the general case `qso_valid` now covers.
+  # It lives there as a requirement over `me.team_members`. First
+  # deletion the catalogue has ever seen, and a good sign for the closed
+  # form: an open key space would never have made the special case
+  # visible.
+  - type: post_contest_correction
+    permission: forbidden
+
+# --------------------------------------------------------------------------
+# overlays
+# --------------------------------------------------------------------------
+# An overlay carrying `constraints` changes rules; one carrying only
+# `eligibility` picks a ranking. Same catalogue, no separate vocabulary.
+#
+# An overlay is not open to every category — verified against all three
+# sponsors, every overlay in CQ WW, WPX and ARRL DX is closed to multi-op
+# entries. It therefore carries the same `applies_to`/`except` selector a
+# constraint does. Absent means open to all. `applies_to` selects a
+# category, `eligibility` describes a person; the two are independent.
+overlays:
+  - id: rookie
+    label: "Rookie"
+    native_token: ROOKIE
+    applies_to: { operator: single-op }
+    eligibility: "licensed less than 3 years before the contest" # prose, not checkable
+  - id: classic
+    label: "Classic Operator"
+    native_token: CLASSIC
+    applies_to: { operator: single-op }
+    constraints:
+      - type: operating_time
+        max_total: PT24H
+        min_off_period: PT60M
+      - type: qso_alerting
+        permission: forbidden
+      - type: signal_limit
+        max_signals: 1
+        scope: per_station
+  # An overlay `id` IS free ACD vocabulary, just like a category id
+  # (arrl-dx-ssb), and `native_token` says what goes into the
+  # submission — the same field already created for categories, at a
+  # second place.
+  # Checked before deciding: the current Cabrillo spec has NO value for an
+  # antenna overlay (its CATEGORY-OVERLAY list is CLASSIC, ROOKIE, TB-WIRES,
+  # YOUTH, NOVICE-TECH, YL), and ARRL's own rules describe Limited Antennas
+  # three times (HCAT.1.4, HCAT.2.5, HCAT.3.4) without ever naming a Cabrillo
+  # value. The gap is between sponsor and header spec, not in this model.
+  # (Cabrillo does have LIMITED/UNLIMITED — on CATEGORY-TRANSMITTER, a
+  # different field, and already the `transmitters` dimension here.)
+  # A missing `native_token` means the sponsor names no value: a true statement
+  # about the world, and better than an invented LIMITED-ANTENNAS that a log
+  # robot would reject.
+  # It also makes documents immune to Cabrillo housekeeping — the overlay list
+  # lost OVER-50 on 2023-04-10 and gained YL; had `over-50` ever been an ACD
+  # id, that edit would have invalidated documents.
+  - id: tb-wires
+    label: "Tribander/Single Element"
+    applies_to: { operator: single-op }
+    native_token: TB-WIRES
+    constraints:
+      # `advisory`: the wording differs per contest and is nowhere checkable
+      - type: antenna
+        description: "one tribander for 10/15/20m, single-element on 40/80/160m"
+
+# --------------------------------------------------------------------------
+# primitives — the functions the rules above call
+# --------------------------------------------------------------------------
+# Contract and test vectors live in the spec repo, one file per primitive. A
+# document may only call primitives that exist there.
+# --------------------------------------------------------------------------
+# operator_profile
+# --------------------------------------------------------------------------
+# The contest-specific part of `me.*`. The fixed core (call, category,
+# overlays) and the fields derived from the callsign (me.dxcc, me.cont) are
+# not declared here — they exist for every contest.
+#
+# Declared rather than inferred, so the engine can validate its input before
+# scoring. Gate 2 cross-checks both ways: every `me.X` used in an expression
+# must appear here (error), and every field declared here should be used
+# somewhere (warning — CQ WW's zone is never read by the score but no station
+# can send without it).
+#
+# `required` is not simply a boolean here (arrl-dx-ssb). A W/VE entrant
+# must declare a location and never sends power, a DX entrant is the
+# mirror image — which field is mandatory depends on another field of the
+# same profile. `required: false` on both would be wrong in both
+# directions and would defeat the stated reason for declaring the profile
+# at all (the engine validating its input before it scores).
+# `required_when: <expr>` solves it, with `required: true` as the
+# shorthand for the unconditional case.
+#
+# The entrant's precedence is not a profile field at all (arrl-ss-ssb). It
+# is read out of a literal table keyed by the entrant's own category, so
+# the entrant never supplies it — and a profile field is by definition
+# something the entrant declares. It moved to the exchange element itself
+# as `value: { by_category: {...} }`, the same wrapper that carries the
+# serial `scope` above.
+# `wve` left the profile for the same kind of reason. It was declared
+# here AND derived again for `worked.*`, which is precisely the
+# duplication a named term is meant to avoid. One `definitions:` entry
+# with `applies_to: [me, worked]` now serves both, and `me.wve` keeps
+# working.
+# Both removals point the same way: this block holds what the ENTRANT
+# declares, nothing else.
+operator_profile:
+  - { name: canton, type: enum, vocabulary: hb-cantons, required: true, used_for: exchange }
+  # The `qso_valid` requirement above reads `me.team_members`, so the
+  # roster has to be declared, and it is the first LIST-valued declared
+  # field. `multiple` is cardinality, not type — no `list` type was
+  # added. An absent `multiple` field is an EMPTY list, not an absent
+  # value, which keeps `in` total. Profile only: an exchange element
+  # carries one value, never a list.
+  - { name: team_members, type: callsign, multiple: true, required: false, used_for: scoring }
+  - { name: check, type: string, length: 2, required: true, used_for: exchange }
+  # The first profile field read by the scoring on BOTH sides of one
+  # expression (iaru-r1-145mhz) — `me.locator` and `received.locator`
+  # are arguments one and two of the same call. `used_for: both` is a
+  # warning here, not bookkeeping: a wrong profile locator moves every
+  # single QSO's points instead of flipping one rule.
+  - { name: locator, type: locator, length: 6, required: true, used_for: both }
+  # A mandatory field whose obligation depends on another field of the
+  # same profile (arrl-dx-ssb) — a W/VE station must give its state and
+  # never sends power, a DX station is the mirror image. `required: false`
+  # on both was wrong in both directions. `required_when` takes a boolean
+  # expression and may read ONLY the fixed core, the derived location
+  # fields and `definitions` — never another declared profile field,
+  # which rules out cycles by construction rather than by check.
+  # `required: true` stays the shorthand for the unconditional case, and
+  # after six contests this remains its only instance.
+  - { name: location, type: enum, vocabulary: arrl-mults, required_when: "me.wve", used_for: exchange }
+  - { name: power, type: string, unit: watts, required_when: "not me.wve", used_for: exchange }
+  - { name: zone, type: enum, vocabulary: cq-zones, required: true, used_for: exchange }
+  - { name: country, type: string, derive: "resolve_country(me.call, cqww-countries)", used_for: scoring }
+
+# `primitives:` is a list of OBJECTS with a mandatory `version`
+# (iaru-r1-145mhz), never a list of bare names.
+# `qrb` is the first primitive that reads NO dataset and the first whose
+# result is a number rather than a name. That removed the mechanism the
+# whole model relies on for reproducibility — every dataset is pinned,
+# and this one has no dataset to pin while being the sole source of every
+# point in the contest.
+# What gets pinned instead is the CONTRACT, and the rulebook shows why by
+# printing three normative parameters itself: the CENTRE of the locator
+# square, SPHERICAL geometry, and 111.2 km per degree. Passing 111.2 as an
+# argument would solve a third of it; the other two ARE the algorithm.
+# So: a lookup primitive is pinned through its dataset, a computing one
+# through its contract, and both pins sit on the document. A different
+# geodesy would be a DIFFERENT primitive (`qrb_wgs84`), never a switch on
+# this one — otherwise the case distinction walks back into the document.
+# `version` names the contract revision in the spec repo. It is deliberately
+# not the sponsor's own designation ("iaru-r1-gc-2023"), which said which
+# algorithm rather than which contract; the algorithm is the primitive's
+# identity, the contract is what gets revised.
+# A dataset is always an explicit ARGUMENT at the call site, never
+# implicit (cq-ww-ssb) — CQ WW has two country lists and "which country"
+# stopped being unambiguous.
+# Computing primitives are normal, not a borderline case (cq-wpx-ssb).
+# `resolve_wpx_prefix` strips excluded suffixes, takes a portable prefix
+# and checks it against a dataset, and appends a zero when the prefix has
+# no digit (PA/N8BJQ -> PA0, XEFTJW -> XE0) — a string algorithm with a
+# lookup in the middle. It needs one test vector per numbered rule of its
+# specification, so more than everything else in the project put
+# together.
+# The naming convention is `resolve_*` returns a value, `is_*` a boolean.
+primitives:
+  - { name: resolve_continent, version: "1" }
+  - { name: resolve_country, version: "1" } # dataset is the second argument
+  - { name: is_maritime_mobile, version: "1" }
+  - { name: is_aeronautical_mobile, version: "1" } # arrl-dx-ssb OPRG.5.1
+  - { name: resolve_wpx_prefix, version: "1" }
+  - { name: qrb, version: "1" }
+  - { name: is_in_dataset, version: "1" } # replaces `in <dataset>`
+  - { name: normalize_call, version: "1" } # proven by iaru-r1-145mhz
+
+# arrl-ss-ssb declares NO primitives and no `derive` at all — points,
+# multipliers and validity come entirely out of the received exchange. First
+# document to need no callsign lookup of any kind, and a useful control: the
+# model carries the case it was never designed for. The list is written as `[]`
+# there rather than omitted, so the absence is a statement.
+# --------------------------------------------------------------------------
+# conformance — the document proves itself
+# --------------------------------------------------------------------------
+# Gate 3 runs this through the reference engine. Every value here is computed
+# by hand from the rules — it is the independent truth the engine gets
+# checked against, not the other way round.
+# A list of cases, not one case (arrl-dx-ssb). Three contests got by with
+# a single hand-computed vector because their scoring did not depend on
+# who was scoring. ARRL DX's does: a DX and a W/VE entrant run through
+# two different multiplier definitions out of the same document, and one
+# vector can only ever exercise one of them — Gate 3 would pass a
+# document whose other half is nonsense.
+# THE STATIC RULE (Gate 2): if any expression in `scoring` reads a `me.*` path,
+# one case is not enough. The document carries at least two, and their operator
+# profiles differ in at least one of the `me.*` fields `scoring` actually
+# reads. Both halves are statically checkable.
+# `exchange` deliberately does NOT count: a `by_category` on a sent element
+# reads the own category, but it decides what is SENT, not what the contact is
+# worth. arrl-ss-ssb is exactly that case and keeps its single case.
+# THE DYNAMIC HALF (Gate 3): report every `qso_points` rule, every multiplier
+# source and every `checkable` `qso_valid` requirement that never fired across
+# ALL cases. A warning, not an error — some branches are legitimately rare —
+# but the author should see where the proof proves nothing.
+# What it costs the corpus: FIVE of the six documents read `me.*` in
+# scoring (all but arrl-ss-ssb) and only arrl-dx-ssb carries two cases
+# today. CQ WW's points have a branch for `me.cont == 'NA'` and its only
+# case has a European entrant, so that branch is never touched.
+#
+# What a conformance case must CONTAIN also changed (iaru-r1-145mhz). Five
+# documents could be verified by counting in your head. The sixth needs a
+# great-circle calculation per contact, so the intermediate values — square
+# centres, angle in degrees, kilometres before truncation — are part of the
+# vector rather than working notes. Without them a mismatch tells a reader that
+# something is wrong and nothing about where.
+# The other half of the problem, from the same contest: a rule that no
+# hand-computed vector can reach at all. SS's 24-hour cutoff needs a log
+# longer than 24 hours — and now that it is decided as `on_exceed`, the
+# rule is real and score-bearing, so it needs testing more than before.
+# Candidate answer: such rules get a synthetic edge-case vector in the
+# spec repo, labelled as one, not a contest example. Still an open
+# question about where test vectors live, not about the format.
+conformance:
+  # The profile is a scoring input in its own right, alongside the
+  # document and the log.
+  # Note how short it is: `operator`, `power`, `band`, `mode` and `assisted`
+  # are NOT repeated here, they are read from the category. Two places holding
+  # the same fact is two places to disagree. `dxcc` and `cont` come from the
+  # callsign and are only written down when they need overriding.
+  - operator:
+      call: HB9HIL
+      category: soab-mixed-hp
+      overlays: [classic]
+      # the contest-specific part, exactly as declared in operator_profile above
+      canton: ZH
+      zone: 14
+
+    log:
+      - { time: "2026-04-25T13:04Z", band: 20m, mode: CW, call: HB9AA, rst: 599, canton: ZH }
+      - { time: "2026-04-25T13:07Z", band: 20m, mode: CW, call: DL1ABC, rst: 599, serial: "003" }
+
+  # No `expected` on purpose. This is a catalogue, not a contest: it declares
+  # four multiplier sources at once that no real contest would combine, so a
+  # score computed from it would prove nothing and go stale on every edit. The
+  # real hand-computed vectors live in the contest documents.
+
+# --------------------------------------------------------------------------
+# Out of scope
+# --------------------------------------------------------------------------
+# wae — QTC traffic is a second kind of scoreable record next to the QSO,
+# which would require the log to hold more than one record type.
+# Deliberately deferred; it may well be out of 1.0.

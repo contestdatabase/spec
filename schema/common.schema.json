@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.contestdatabase.org/0.1/common.schema.json",
+  "title": "ACD common building blocks",
+  "$defs": {
+    "duration": {
+      "description": "ISO 8601 duration. Dates are not computed from these; a constraint reads them.",
+      "type": "string",
+      "pattern": "^P(?=\\d|T\\d)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$"
+    },
+    "timeOfDay": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "weekday": {
+      "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    },
+    "utcTimestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$"
+    },
+    "identifier": {
+      "description": "A free ACD id: category, overlay, group, dataset, primitive, definition.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+      "description": "A name usable as a path segment: exchange element, profile field, definition.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "expression": {
+      "description": "ACD-EL condition grammar (expression-language.md 1.1). Boolean only, no arithmetic. JSON Schema cannot parse it; Gate 2 does.",
+      "type": "string",
+      "minLength": 1
+    },
+    "primitiveCall": {
+      "description": "Exactly one primitive call, no nesting and no arithmetic (expression-language.md 5.1).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\([^()]*\\)$"
+    },
+    "path": {
+      "description": "A two-level namespaced path, or one of the three free-standing QSO values (expression-language.md 3).",
+      "type": "string",
+      "pattern": "^((me|worked|received|qso|sender|band_groups|mode_groups)\\.[a-z][a-z0-9_]*|band|mode|time)$"
+    },
+    "derivedPath": {
+      "description": "A target `derive` may write to. Never `me.*`, `received.*` or a free-standing value.",
+      "type": "string",
+      "pattern": "^(worked|qso)\\.[a-z][a-z0-9_]*$"
+    },
+    "adifBand": {
+      "description": "ADIF Band enumeration, ACD spelling (lower case).",
+      "enum": ["2190m", "630m", "560m", "160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "8m", "6m", "5m", "4m", "2m", "1.25m", "70cm", "33cm", "23cm", "13cm", "9cm", "6cm", "3cm", "1.25cm", "6mm", "4mm", "2.5mm", "2mm", "1mm", "submm"]
+    },
+    "adifMode": {
+      "description": "An ADIF Mode or Submode name. Not enumerated here: the ADIF table carries about 160 entries and moves with every ADIF release, so pinning it in the schema would go stale. Gate 2 checks it against the ADIF version the spec pins.",
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$"
+    }
+  }
+}

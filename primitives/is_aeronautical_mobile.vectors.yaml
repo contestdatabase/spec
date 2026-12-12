@@ -1,0 +1,9 @@
+# Test vectors for is_aeronautical_mobile, contract 1. Rules: is_aeronautical_mobile.md.
+primitive: is_aeronautical_mobile
+version: "1"
+vectors:
+  - { id: "1", args: ["HB9HIL/AM"], expect: true, checks: "Rule 1" }
+  - { id: "2", args: ["hb9hil/am"], expect: true, checks: "Rule 2" }
+  - { id: "3", args: ["HB9HIL"], expect: false, checks: "Rule 1" }
+  - { id: "4", args: ["HB9HIL/MM"], expect: false, checks: "Rule 3" }
+  - { id: "5", args: [{ absent: true }], expect: false, checks: "Rule 4" }

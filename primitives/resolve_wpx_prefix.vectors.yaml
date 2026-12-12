@@ -1,0 +1,21 @@
+# Test vectors for resolve_wpx_prefix, contract 1. Rules: resolve_wpx_prefix.md.
+primitive: resolve_wpx_prefix
+version: "1"
+datasets:
+  prefix-allocations: itu-2024
+vectors:
+  - { id: "1", args: ["N8BJQ", { dataset: prefix-allocations }], expect: "N8", checks: "Rule 1" }
+  - { id: "2", args: ["WD8XXX", { dataset: prefix-allocations }], expect: "WD8", checks: "Rule 1, three characters" }
+  - { id: "3", args: ["HG19XXX", { dataset: prefix-allocations }], expect: "HG19", checks: "Rule 1, two-digit number" }
+  - { id: "4", args: ["LY1000XXX", { dataset: prefix-allocations }], expect: "LY1000", checks: "Rule 1, special prefix" }
+  - { id: "5a", args: ["OE2XXX", { dataset: prefix-allocations }], expect: "OE2", checks: "Rule 1, every difference counts (pair with 5b)" }
+  - { id: "5b", args: ["OE25XXX", { dataset: prefix-allocations }], expect: "OE25", checks: "Rule 1, every difference counts (pair with 5a)" }
+  - { id: "6", args: ["N8BJQ/KH9", { dataset: prefix-allocations }], expect: "KH9", checks: "Rule 2" }
+  - { id: "7", args: ["KH6XXX/W8", { dataset: prefix-allocations }], expect: "W8", checks: "Rule 2, reverse direction" }
+  - { id: "8", args: ["PA/N8BJQ", { dataset: prefix-allocations }], expect: "PA0", checks: "Rule 3" }
+  - { id: "9", args: ["XEFTJW", { dataset: prefix-allocations }], expect: "XE0", checks: "Rule 4" }
+  - { id: "10", args: ["N8BJQ/MM", { dataset: prefix-allocations }], expect: "N8", checks: "Rule 5" }
+  - { id: "11", args: ["N8BJQ/P", { dataset: prefix-allocations }], expect: "N8", checks: "Rule 5" }
+  - { id: "12", args: ["PA/N8BJQ/P", { dataset: prefix-allocations }], expect: "PA0", checks: "Order 5 → 2 → 3" }
+  - { id: "13", args: ["N8BJQ/QQ", { dataset: prefix-allocations }], expect: { absent: true }, checks: "Totality, added prefix not in dataset" }
+  - { id: "14", args: [{ absent: true }, { dataset: prefix-allocations }], expect: { absent: true }, checks: "Totality" }

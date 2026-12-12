@@ -1,0 +1,13 @@
+# Test vectors for resolve_dxcc, contract 1. Rules: resolve_dxcc.md.
+primitive: resolve_dxcc
+version: "1"
+datasets:
+  cty: cty-3501
+vectors:
+  - { id: "1", args: ["HB9HIL", { dataset: cty }], expect: "HB", checks: "Rule 1" }
+  - { id: "2", args: ["W1AW", { dataset: cty }], expect: "K", checks: "Rule 1, primary prefix ≠ callsign prefix" }
+  - { id: "3", args: ["KH6XX", { dataset: cty }], expect: "KH6", checks: "Rule 1, own entity within the same country" }
+  - { id: "4", args: ["PA/N8BJQ", { dataset: cty }], expect: "PA", checks: "Rule 2" }
+  - { id: "5", args: ["HB9HIL/P", { dataset: cty }], expect: "HB", checks: "Rule 3" }
+  - { id: "6", args: ["hb9hil", { dataset: cty }], expect: "HB", checks: "Rule 4" }
+  - { id: "7", args: ["QQ1ZZ", { dataset: cty }], expect: { absent: true }, checks: "Totality" }

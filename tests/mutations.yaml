@@ -1,0 +1,83 @@
+# The negative cases, as a table.
+#
+# Each entry takes a real contest document and breaks it in exactly one way.
+# A checker builds them at test time rather than having them checked in: a checked-in copy of
+# a 350-line document goes stale the moment the original is edited, and twelve
+# of them is four thousand lines of near-duplicate YAML.
+#
+# `find` must match a DATA line, never a comment — otherwise editing a comment
+# silently disarms a test. It must occur exactly once in its source document.
+# `to` replaces it. `truncate_at`, if set, cuts the result off at that text.
+
+- name: unknown-constraint-type
+  proves: the constraint catalogue is closed
+  from: helvetia
+  find: "  - type: operating_time"
+  to: "  - type: coffee_breaks"
+
+- name: unknown-element-type
+  proves: the seven element types are closed
+  from: helvetia
+  find: "type: enum, vocabulary: hb-cantons"
+  to: "type: canton, vocabulary: hb-cantons"
+
+- name: bad-dimension-value
+  proves: a category dimension takes only its declared vocabulary
+  from: arrl-ss-ssb
+  find: "    station: school"
+  to: "    station: campus"
+
+- name: stray-category-key
+  proves: a category carries no key that is not a dimension
+  from: helvetia
+  find: "      label: \"SOAB-CW-HP\","
+  to: "      label: \"SOAB-CW-HP\",\n      requires_log_fields: [transmitter],"
+
+- name: missing-slug
+  proves: a document names itself in ACD's own namespace
+  from: helvetia
+  find: "  slug: helvetia\n"
+  to: ""
+
+- name: published-without-proof
+  proves: a published document carries its conformance cases
+  from: helvetia
+  find: "status: draft"
+  to: "status: published"
+  truncate_at: "\nconformance:"
+
+- name: bad-locator-length
+  proves: a locator length is a resolution, not a free integer
+  from: iaru-r1-145mhz
+  find: "type: locator, length: 6"
+  to: "type: locator, length: 5"
+
+- name: advisory-with-when
+  proves: whoever can evaluate, evaluates
+  from: iaru-r1-145mhz
+  find: "    - enforcement: advisory\n      reason: \"contacts via active repeaters"
+  to: "    - enforcement: advisory\n      when: \"band == '2m'\"\n      reason: \"contacts via active repeaters"
+
+- name: restricted-without-note
+  proves: a restricted permission must say what it restricts
+  from: cq-wpx-ssb
+  find: "  - type: self_spotting\n    permission: forbidden"
+  to: "  - type: self_spotting\n    permission: restricted"
+
+- name: window-without-type
+  proves: a rate window says which kind of window it is
+  from: cq-wpx-ssb
+  find: "    max_changes: 8\n    window: PT1H\n    window_type: clock\n"
+  to: "    max_changes: 8\n    window: PT1H\n"
+
+- name: bad-point-form
+  proves: there are three point forms and no fourth
+  from: cq-wpx-ssb
+  find: "      then: { by_group: { low: 6, high: 3 } }"
+  to: "      then: { times: 2 }"
+
+- name: primitive-without-version
+  proves: a primitive is pinned or it is not declared
+  from: arrl-ss-ssb
+  find: "{ name: is_in_dataset, version: \"1\" }"
+  to: "is_in_dataset"

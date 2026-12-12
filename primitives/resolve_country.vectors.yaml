@@ -1,0 +1,13 @@
+# Test vectors for resolve_country, contract 1. Rules: resolve_country.md.
+primitive: resolve_country
+version: "1"
+datasets:
+  cty: cty-3501
+  cqww-countries: cty-3501
+vectors:
+  - { id: "1", args: ["HB9HIL", { dataset: cty }], expect: "HB", checks: "Rule 1" }
+  - { id: "2", args: ["IG9XX", { dataset: cty }], expect: "I", checks: "Rule 4, DXCC view" }
+  - { id: "3", args: ["IG9XX", { dataset: cqww-countries }], expect: "IG9", checks: "Rule 4, CQ WW view" }
+  - { id: "4", args: ["IT9XX", { dataset: cqww-countries }], expect: "IT9", checks: "Rule 4, WAE portion of the list" }
+  - { id: "5", args: ["PA/N8BJQ", { dataset: cqww-countries }], expect: "PA", checks: "Rule 3" }
+  - { id: "6", args: ["QQ1ZZ", { dataset: cqww-countries }], expect: { absent: true }, checks: "Totality" }

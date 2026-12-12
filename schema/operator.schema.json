@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.contestdatabase.org/0.1/operator.schema.json",
+  "title": "ACD operator profile 0.1",
+  "description": "A scoring input in its own right, alongside the contest document and the log. It describes the station and the entry, never a single QSO. Not part of the contest document: one document is scored by a thousand stations with a thousand profiles.",
+  "type": "object",
+  "required": ["call", "category"],
+  "properties": {
+    "call": {
+      "description": "The callsign used, portable identifier included.",
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "description": "An id from the document's categories, after expansion.",
+      "type": "string",
+      "minLength": 1
+    },
+    "overlays": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/identifier" }
+    },
+    "dxcc": {
+      "description": "Derived from `call` via the document's datasets. May be overridden: portable operation or a location near a border can differ from what the callsign says.",
+      "type": "string"
+    },
+    "cont": {
+      "description": "Derived from `call`. May be overridden for the same reason as dxcc.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": {
+    "description": "The contest-specific fields the document declares in `operator_profile`, plus written-out values of `definitions` entries. A conformance vector writes derived values out so it can be recomputed without the datasets.",
+    "type": ["string", "number", "boolean", "array", "null"]
+  },
+  "$comment": "The fixed core stops here on purpose. operator, band, mode, power, assisted, transmitters, station and time are readable through the category and are never written a second time: two places holding the same fact are two places to disagree."
+}

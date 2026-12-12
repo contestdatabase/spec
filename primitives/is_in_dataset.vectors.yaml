@@ -1,0 +1,11 @@
+# Test vectors for is_in_dataset, contract 1. Rules: is_in_dataset.md.
+primitive: is_in_dataset
+version: "1"
+datasets:
+  arrl-sections: "2024"
+vectors:
+  - { id: "1", args: ["WMA", { dataset: arrl-sections }], expect: true, checks: "Rule 1" }
+  - { id: "2", args: ["XYZ", { dataset: arrl-sections }], expect: false, checks: "Rule 1" }
+  - { id: "3", args: ["wma", { dataset: arrl-sections }], expect: false, checks: "Rule 2" }
+  - { id: "4", args: [" WMA", { dataset: arrl-sections }], expect: false, checks: "Rule 2" }
+  - { id: "5", args: [{ absent: true }, { dataset: arrl-sections }], expect: { unknown: true }, checks: "Rule 3" }

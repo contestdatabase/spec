@@ -1,0 +1,12 @@
+# Test vectors for qrb, contract 1. Rules: qrb.md. Expected values in km,
+# already rounded per rule 5, so they compare exactly.
+primitive: qrb
+version: "1"
+vectors:
+  - { id: "1", args: ["JN47", "JN47"], expect: 0.000, checks: "Rule 1, self-distance, four-character" }
+  - { id: "2", args: ["JN47AA", "JN47AA"], expect: 0.000, checks: "Rule 1, self-distance, six-character" }
+  - { id: "3", args: ["JN47AA", "JN47AB"], expect: 4.633, checks: "Rule 1, one subsquare in latitude" }
+  - { id: "4", args: ["JN47AA", "JN47BA"], expect: 6.317, checks: "Rule 1, one subsquare in longitude" }
+  - { id: "5", args: ["JN47KA", "JO30KA"], expect: 364.641, checks: "Rules 2 and 3, medium distance" }
+  - { id: "6", args: ["JN47KA", "IO91WM"], expect: 821.710, checks: "Rules 2 and 3, across two fields" }
+  - { id: "7", args: ["AA00AA", "RR99XX"], expect: 20011.367, checks: "Rule 2, near the antipodes" }

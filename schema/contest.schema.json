@@ -1,0 +1,846 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.contestdatabase.org/0.1/contest.schema.json",
+  "title": "ACD contest definition 0.1",
+  "description": "The structure of an Amateur Radio Contest Definition document. Structure only: the referential and combinatorial rules (Gate 2) are listed in GATES.md and are not expressible here.",
+  "type": "object",
+  "required": ["acd", "version", "status", "identity", "schedule", "operating", "categories", "exchange", "scoring"],
+  "additionalProperties": false,
+
+  "properties": {
+    "acd": { "const": "0.1" },
+    "version": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["draft", "published", "superseded"] },
+
+    "identity": {
+      "type": "object",
+      "required": ["uuid", "slug", "name", "sponsor", "log_format"],
+      "additionalProperties": false,
+      "properties": {
+        "uuid": {
+          "description": "The identifier. Never changes across versions; the one field a consumer may pin.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "slug": {
+          "description": "The human handle in ACD's own namespace. Stable, lower case, never taken from a log format.",
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "sponsor": { "type": "string", "minLength": 1 },
+        "log_format": { "enum": ["cabrillo", "edi"] },
+        "cabrillo_name": {
+          "description": "The Cabrillo CONTEST: token. Null means the contest does not submit Cabrillo.",
+          "type": ["string", "null"],
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "adif_contest_id": {
+          "description": "A value of the ADIF Contest ID enumeration. Null means ADIF has no entry for this contest.",
+          "type": ["string", "null"],
+          "pattern": "^[A-Z0-9/_-]+$"
+        },
+        "rules_url": { "type": "string", "format": "uri" },
+        "rules_language": {
+          "description": "Which language of the rules is normative.",
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Za-z0-9]+)*$"
+        }
+      }
+    },
+
+    "schedule": {
+      "type": "object",
+      "required": ["recurrence"],
+      "additionalProperties": false,
+      "properties": {
+        "recurrence": {
+          "description": "In words. Deliberately not a recurrence engine; the date is hand-made on the instance.",
+          "type": "string",
+          "minLength": 1
+        },
+        "window": {
+          "type": "object",
+          "required": ["start", "end", "duration"],
+          "additionalProperties": false,
+          "properties": {
+            "start": { "$ref": "#/$defs/windowEdge" },
+            "end": { "$ref": "#/$defs/windowEdge" },
+            "duration": { "$ref": "common.schema.json#/$defs/duration" },
+            "timezone": { "const": "UTC" }
+          }
+        }
+      }
+    },
+
+    "operating": {
+      "type": "object",
+      "required": ["bands", "modes"],
+      "additionalProperties": false,
+      "properties": {
+        "bands": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/adifBand" }
+        },
+        "modes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/adifMode" }
+        },
+        "band_plan": { "type": "string" },
+        "band_groups": {
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/identifier" },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "common.schema.json#/$defs/adifBand" }
+          }
+        },
+        "mode_groups": {
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/identifier" },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "common.schema.json#/$defs/adifMode" }
+          }
+        }
+      }
+    },
+
+    "power_classes": {
+      "description": "The definition of a dimension value, not a rule with a scope (category-dimensions.md 7).",
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/identifier" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "max_watts": { "type": "number", "exclusiveMinimum": 0 },
+          "max_watts_by_mode": {
+            "description": "Keyed by an ADIF mode or by a declared mode_group.",
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/category" }
+    },
+
+    "definitions": {
+      "description": "Named terms the sponsor uses. A named expression, never a new capability.",
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/name" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["applies_to", "expr"],
+        "additionalProperties": false,
+        "properties": {
+          "applies_to": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["me", "worked"] }
+          },
+          "expr": {
+            "description": "Paths inside carry no prefix; they bind to each entry of applies_to.",
+            "$ref": "common.schema.json#/$defs/expression"
+          }
+        }
+      }
+    },
+
+    "exchange": {
+      "description": "A list of branches. The flat list is the degenerate case: one branch with no `when`.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/exchangeBranch" }
+    },
+
+    "scoring": { "$ref": "#/$defs/scoring" },
+
+    "constraints": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/constraint" }
+    },
+
+    "overlays": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/overlay" }
+    },
+
+    "operator_profile": {
+      "description": "The contest-specific part of me.*, declared so an engine can validate its input before scoring.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/profileField" }
+    },
+
+    "primitives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "common.schema.json#/$defs/name" },
+          "version": {
+            "description": "The revision of the contract in this repo. Mandatory: without it a score is not reproducible.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+
+    "conformance": {
+      "description": "The document proves itself. Every value is computed by hand from the rules.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/conformanceCase" }
+    }
+  },
+
+  "allOf": [
+    {
+      "description": "A published document carries its proof.",
+      "if": { "properties": { "status": { "const": "published" } }, "required": ["status"] },
+      "then": { "required": ["conformance"] }
+    }
+  ],
+
+  "$defs": {
+    "windowEdge": {
+      "type": "object",
+      "required": ["weekday", "time"],
+      "additionalProperties": false,
+      "properties": {
+        "weekday": {
+          "description": "Written out at both ends and never derived: ARRL SS ends on a Monday while its recurrence names a weekend.",
+          "$ref": "common.schema.json#/$defs/weekday"
+        },
+        "time": { "$ref": "common.schema.json#/$defs/timeOfDay" }
+      }
+    },
+
+    "templated": {
+      "description": "An {dimension} placeholder, resolved by `expand` before every other check.",
+      "type": "string",
+      "pattern": "^\\{[a-z_]+\\}$"
+    },
+
+    "dimensionValues": {
+      "operator": { "enum": ["single-op", "multi-op", "checklog"] },
+      "band": { "enum": ["all", "160m", "80m", "40m", "20m", "15m", "10m", "6m", "4m", "2m", "222", "432", "902", "1.2g", "2.3g", "3.4g", "5.7g", "10g", "24g", "47g", "75g", "122g", "134g", "241g", "light", "vhf-3-band", "vhf-fm-only"] },
+      "mode": { "enum": ["cw", "digi", "fm", "rtty", "ssb", "mixed"] },
+      "power": { "enum": ["high", "low", "qrp"] },
+      "assisted": { "type": "boolean" },
+      "transmitters": { "enum": ["one", "two", "limited", "unlimited", "swl"] },
+      "station": { "enum": ["distributed", "fixed", "mobile", "portable", "rover", "rover-limited", "rover-unlimited", "expedition", "hq", "school", "explorer"] },
+      "time": { "enum": ["6-hours", "8-hours", "12-hours", "24-hours"] }
+    },
+
+    "category": {
+      "type": "object",
+      "required": ["id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Free ACD vocabulary, may carry {dimension} placeholders.",
+          "type": "string",
+          "pattern": "^[a-z0-9{}][a-z0-9{}_-]*$"
+        },
+        "label": {
+          "description": "The sponsor's exact wording, never normalised.",
+          "type": "string",
+          "minLength": 1
+        },
+        "note": { "type": "string" },
+        "eligibility": {
+          "description": "Prose about a property of the PERSON, never machine-read. What an entrant may DO is a constraint.",
+          "type": "string"
+        },
+        "native_token": {
+          "description": "Only where the mapping to the log format is not mechanical. An output detail; no expression may read it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "expand": {
+          "description": "A cross product. Declaration order, first key varying slowest. No `except` in 1.0.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "operator": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/operator" } },
+            "band": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/band" } },
+            "mode": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/mode" } },
+            "power": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/power" } },
+            "assisted": { "type": "array", "minItems": 1, "items": { "type": "boolean" } },
+            "transmitters": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/transmitters" } },
+            "station": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/station" } },
+            "time": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/time" } }
+          }
+        },
+        "operator": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/operator" }, { "$ref": "#/$defs/templated" }] },
+        "band": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/band" }, { "$ref": "#/$defs/templated" }] },
+        "mode": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/mode" }, { "$ref": "#/$defs/templated" }] },
+        "power": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/power" }, { "$ref": "#/$defs/templated" }] },
+        "assisted": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/$defs/templated" }] },
+        "transmitters": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/transmitters" }, { "$ref": "#/$defs/templated" }] },
+        "station": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/station" }, { "$ref": "#/$defs/templated" }] },
+        "time": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/time" }, { "$ref": "#/$defs/templated" }] }
+      }
+    },
+
+    "selector": {
+      "description": "Keys are AND-ed, list values are an OR within one key. Compares DECLARED values only: a category that does not set the dimension is never matched.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "ids": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/identifier" } },
+        "operator": { "$ref": "#/$defs/selectorValue/operator" },
+        "band": { "$ref": "#/$defs/selectorValue/band" },
+        "mode": { "$ref": "#/$defs/selectorValue/mode" },
+        "power": { "$ref": "#/$defs/selectorValue/power" },
+        "assisted": { "$ref": "#/$defs/selectorValue/assisted" },
+        "transmitters": { "$ref": "#/$defs/selectorValue/transmitters" },
+        "station": { "$ref": "#/$defs/selectorValue/station" },
+        "time": { "$ref": "#/$defs/selectorValue/time" }
+      }
+    },
+
+    "selectorValue": {
+      "operator": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/operator" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/operator" } }] },
+      "band": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/band" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/band" } }] },
+      "mode": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/mode" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/mode" } }] },
+      "power": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/power" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/power" } }] },
+      "assisted": { "anyOf": [{ "type": "boolean" }, { "type": "array", "minItems": 1, "items": { "type": "boolean" } }] },
+      "transmitters": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/transmitters" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/transmitters" } }] },
+      "station": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/station" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/station" } }] },
+      "time": { "anyOf": [{ "$ref": "#/$defs/dimensionValues/time" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dimensionValues/time" } }] }
+    },
+
+    "exchangeBranch": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["when", "send"] },
+        { "required": ["send"], "not": { "required": ["when"] } },
+        { "required": ["else"] }
+      ],
+      "properties": {
+        "when": {
+          "description": "The only place `sender.` may be read.",
+          "$ref": "common.schema.json#/$defs/expression"
+        },
+        "send": { "$ref": "#/$defs/elementList" },
+        "else": {
+          "type": "object",
+          "required": ["send"],
+          "additionalProperties": false,
+          "properties": { "send": { "$ref": "#/$defs/elementList" } }
+        }
+      }
+    },
+
+    "elementList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/element" }
+    },
+
+    "element": {
+      "description": "Describes WHAT IS SENT. It never describes how a value is to be rewritten (element-types.md 3).",
+      "type": "object",
+      "required": ["name", "type"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "name": { "$ref": "common.schema.json#/$defs/name" },
+        "type": { "enum": ["rst", "serial", "enum", "number", "string", "callsign", "locator"] },
+        "note": { "type": "string" },
+        "value": {
+          "description": "A fixed value, or one keyed by the entrant's own category. Pure data, never an expression.",
+          "$ref": "#/$defs/scalarOrByCategory"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "enum" } }, "required": ["type"] },
+          "then": {
+            "required": ["vocabulary"],
+            "properties": { "vocabulary": { "$ref": "common.schema.json#/$defs/identifier" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "serial" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "start": { "type": "integer", "minimum": 0 },
+              "min_digits": { "type": "integer", "minimum": 1 },
+              "scope": {
+                "anyOf": [
+                  { "$ref": "#/$defs/serialScope" },
+                  {
+                    "type": "object",
+                    "required": ["by_category"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "by_category": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": { "$ref": "#/$defs/serialScope" }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "description": "`length` is the one shape constraint. There is no `pattern`: a regular expression in an element field is the same foreign code in the same scorer as one in a `when`.",
+          "if": { "properties": { "type": { "enum": ["string", "callsign"] } }, "required": ["type"] },
+          "then": { "properties": { "length": { "type": "integer", "minimum": 1 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "locator" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "length": {
+                "description": "The four steps of ADIF's GridSquare, and nothing else. Not a length but a resolution.",
+                "enum": [2, 4, 6, 8]
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["number", "string"] } }, "required": ["type"] },
+          "then": { "properties": { "unit": { "type": "string", "minLength": 1 } } }
+        }
+      ]
+    },
+
+    "serialScope": { "enum": ["per_contest", "per_band"] },
+
+    "scalarOrByCategory": {
+      "anyOf": [
+        { "type": ["string", "number", "boolean"] },
+        {
+          "type": "object",
+          "required": ["by_category"],
+          "additionalProperties": false,
+          "properties": {
+            "by_category": {
+              "description": "A map from category id to a value, with an optional `default`. A mapping AWAY from the category, never towards it.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "type": ["string", "number", "boolean"] }
+            }
+          }
+        }
+      ]
+    },
+
+    "scoring": {
+      "type": "object",
+      "required": ["score_type", "qso_points", "formula"],
+      "additionalProperties": false,
+      "properties": {
+        "score_type": {
+          "description": "claimed only. Adjudication is explicitly out of scope.",
+          "const": "claimed"
+        },
+        "reference_data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "common.schema.json#/$defs/identifier" },
+              "version": {
+                "description": "Pinned to the ARTIFACT that carries the dataset, never to the prose describing it.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "derive": {
+          "description": "One primitive call per target. A derived field is a lookup or a transform, never a calculation.",
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/derivedPath" },
+          "additionalProperties": { "$ref": "common.schema.json#/$defs/primitiveCall" }
+        },
+        "qso_valid": {
+          "description": "Requirements that must ALL hold. Order carries no meaning. Invalid is not the same as zero points.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/validityRequirement" }
+        },
+        "dupe": {
+          "description": "Dupe keys are PATHS. The comparison is a plain string comparison and never normalises by itself.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/path" }
+        },
+        "qso_points": {
+          "description": "Ordered, first match wins. The order is semantically load-bearing.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/pointRule" }
+        },
+        "multipliers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["source", "scope"],
+            "additionalProperties": false,
+            "properties": {
+              "source": { "$ref": "common.schema.json#/$defs/path" },
+              "scope": { "enum": ["per_band", "once"] },
+              "when": { "$ref": "common.schema.json#/$defs/expression" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "formula": {
+          "description": "The only place with arithmetic, and it knows no paths, no comparisons and no primitives.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+
+    "validityRequirement": {
+      "type": "object",
+      "required": ["reason"],
+      "additionalProperties": false,
+      "properties": {
+        "when": { "$ref": "common.schema.json#/$defs/expression" },
+        "enforcement": { "enum": ["checkable", "advisory"] },
+        "reason": {
+          "description": "Mandatory. The yield of an engine is the reason, not the number. Must cite a rule.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "description": "advisory with a `when` is an error: whoever can evaluate, evaluates.",
+          "if": { "properties": { "enforcement": { "const": "advisory" } }, "required": ["enforcement"] },
+          "then": { "not": { "required": ["when"] } },
+          "else": { "required": ["when"] }
+        }
+      ]
+    },
+
+    "pointRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["when", "then"] },
+        { "required": ["else"] }
+      ],
+      "properties": {
+        "when": { "$ref": "common.schema.json#/$defs/expression" },
+        "then": { "$ref": "#/$defs/pointForm" },
+        "else": { "$ref": "#/$defs/pointForm" },
+        "note": { "type": "string" }
+      }
+    },
+
+    "pointForm": {
+      "description": "Three forms, told apart by a reserved key. Form 3 contains no expression.",
+      "anyOf": [
+        { "type": "number" },
+        {
+          "type": "object",
+          "required": ["by_group"],
+          "additionalProperties": false,
+          "properties": {
+            "by_group": {
+              "description": "Keys are group names from ONE declaration block: either all from band_groups or all from mode_groups.",
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "$ref": "common.schema.json#/$defs/identifier" },
+              "additionalProperties": { "type": "number" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["value_of"],
+          "additionalProperties": false,
+          "properties": {
+            "value_of": {
+              "description": "A path and nothing else. Evaluation order is fixed: value, then round, then plus.",
+              "$ref": "common.schema.json#/$defs/path"
+            },
+            "round": { "enum": ["floor", "ceil", "nearest"] },
+            "plus": { "type": "number" }
+          }
+        }
+      ]
+    },
+
+    "constraint": {
+      "description": "A typed entry from the closed catalogue. An unknown `type` is a validation error.",
+      "type": "object",
+      "required": ["type"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["operating_time", "band_change_rate", "signal_limit", "multiplier_station", "location_fixed", "station_extent", "distributed_sites", "location_region", "qso_alerting", "self_spotting", "remote", "required_log_fields", "post_contest_correction", "antenna"]
+        },
+        "applies_to": { "$ref": "#/$defs/selector" },
+        "except": { "$ref": "#/$defs/selector" },
+        "note": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "operating_time" } }, "required": ["type"] },
+          "then": {
+            "minProperties": 2,
+            "properties": {
+              "max_total": { "$ref": "common.schema.json#/$defs/duration" },
+              "min_off_total": { "$ref": "common.schema.json#/$defs/duration" },
+              "min_off_period": { "$ref": "common.schema.json#/$defs/duration" },
+              "max_off_periods": { "type": "integer", "minimum": 1 },
+              "must_be_logged": { "type": "boolean" },
+              "on_exceed": {
+                "description": "Declared per instance, never normative for the type: five max_total instances exist across the six contests and only two name a consequence.",
+                "enum": ["qsos_do_not_count"]
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "band_change_rate" } }, "required": ["type"] },
+          "then": {
+            "minProperties": 2,
+            "properties": {
+              "max_changes": { "type": "integer", "minimum": 1 },
+              "window": { "$ref": "common.schema.json#/$defs/duration" },
+              "window_type": { "enum": ["clock", "sliding", "unspecified"] },
+              "min_dwell": { "$ref": "common.schema.json#/$defs/duration" },
+              "per_transmitter": { "type": "boolean" }
+            },
+            "allOf": [
+              {
+                "description": "window_type is mandatory as soon as window is set. A default would hide the ambiguity instead of showing it.",
+                "if": { "required": ["window"] },
+                "then": { "required": ["window_type"] }
+              }
+            ]
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "signal_limit" } }, "required": ["type"] },
+          "then": {
+            "required": ["max_signals", "scope"],
+            "properties": {
+              "max_signals": { "type": "integer", "minimum": 1 },
+              "scope": { "enum": ["per_band", "per_station"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "multiplier_station" } }, "required": ["type"] },
+          "then": {
+            "required": ["permission"],
+            "properties": {
+              "permission": { "$ref": "#/$defs/permission" },
+              "new_multipliers_only": { "type": "boolean" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "location_fixed" } }, "required": ["type"] },
+          "then": { "required": ["value"], "properties": { "value": { "type": "boolean" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "station_extent" } }, "required": ["type"] },
+          "then": { "required": ["max_diameter_m"], "properties": { "max_diameter_m": { "type": "number", "exclusiveMinimum": 0 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "distributed_sites" } }, "required": ["type"] },
+          "then": {
+            "required": ["permission"],
+            "properties": {
+              "permission": { "$ref": "#/$defs/permission" },
+              "same_dxcc": { "type": "boolean" },
+              "same_zone": { "type": "boolean" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "location_region" } }, "required": ["type"] },
+          "then": {
+            "required": ["required"],
+            "properties": {
+              "required": { "type": "boolean" },
+              "region": {
+                "description": "At a declarable type this is explicitly free text; a condition or exemption goes into `note`.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["qso_alerting", "self_spotting", "post_contest_correction"] } }, "required": ["type"] },
+          "then": { "required": ["permission"], "properties": { "permission": { "$ref": "#/$defs/permission" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "remote" } }, "required": ["type"] },
+          "then": {
+            "required": ["permission"],
+            "properties": {
+              "permission": { "$ref": "#/$defs/permission" },
+              "receivers_offsite": { "type": "boolean" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "required_log_fields" } }, "required": ["type"] },
+          "then": {
+            "required": ["fields"],
+            "properties": { "fields": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/name" } } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "antenna" } }, "required": ["type"] },
+          "then": { "required": ["description"], "properties": { "description": { "type": "string", "minLength": 1 } } }
+        },
+        {
+          "description": "`restricted` means neither wholly allowed nor wholly forbidden, so a note is mandatory and a logging program must show it.",
+          "if": { "properties": { "permission": { "const": "restricted" } }, "required": ["permission"] },
+          "then": { "required": ["note"] }
+        }
+      ]
+    },
+
+    "permission": { "enum": ["permitted", "forbidden", "restricted"] },
+
+    "overlay": {
+      "type": "object",
+      "required": ["id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Free ACD vocabulary, exactly like a category id. What goes into the submission header is native_token.",
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "label": { "type": "string", "minLength": 1 },
+        "native_token": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" },
+        "applies_to": { "$ref": "#/$defs/selector" },
+        "except": { "$ref": "#/$defs/selector" },
+        "eligibility": { "type": "string" },
+        "constraints": {
+          "description": "An overlay with constraints changes rules; one with only eligibility picks a ranking.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/constraint" }
+        }
+      }
+    },
+
+    "profileField": {
+      "type": "object",
+      "required": ["name", "type"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "name": { "$ref": "common.schema.json#/$defs/name" },
+        "type": { "enum": ["rst", "serial", "enum", "number", "string", "callsign", "locator"] },
+        "multiple": {
+          "description": "Cardinality, not a type. An absent multiple field is an EMPTY list, which keeps `in` total.",
+          "type": "boolean"
+        },
+        "used_for": { "enum": ["exchange", "scoring", "both"] },
+        "note": { "type": "string" }
+      },
+      "oneOf": [
+        { "required": ["required"] },
+        { "required": ["required_when"] },
+        { "required": ["derive"] }
+      ],
+      "allOf": [
+        {
+          "properties": {
+            "required": { "type": "boolean" },
+            "required_when": {
+              "description": "May read only the fixed core, the derived location fields and definitions — never another declared profile field. That rules out cycles by construction.",
+              "$ref": "common.schema.json#/$defs/expression"
+            },
+            "derive": { "$ref": "common.schema.json#/$defs/primitiveCall" }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "enum" } }, "required": ["type"] },
+          "then": { "required": ["vocabulary"], "properties": { "vocabulary": { "$ref": "common.schema.json#/$defs/identifier" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["string", "callsign"] } }, "required": ["type"] },
+          "then": { "properties": { "length": { "type": "integer", "minimum": 1 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "locator" } }, "required": ["type"] },
+          "then": { "properties": { "length": { "enum": [2, 4, 6, 8] } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["number", "string"] } }, "required": ["type"] },
+          "then": { "properties": { "unit": { "type": "string", "minLength": 1 } } }
+        }
+      ]
+    },
+
+    "conformanceCase": {
+      "type": "object",
+      "required": ["operator", "log"],
+      "additionalProperties": false,
+      "properties": {
+        "operator": { "$ref": "operator.schema.json" },
+        "log": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/logRecord" }
+        },
+        "expected": {
+          "type": "object",
+          "required": ["claimed_score"],
+          "additionalProperties": false,
+          "properties": {
+            "qso_points": { "type": "number" },
+            "multipliers": { "type": "number" },
+            "claimed_score": { "type": "number" }
+          }
+        },
+        "note": { "type": "string" }
+      }
+    },
+
+    "logRecord": {
+      "description": "One contact. Beyond the four fixed fields it carries the received exchange, named as the elements are.",
+      "type": "object",
+      "required": ["time", "band", "mode", "call"],
+      "properties": {
+        "time": { "$ref": "common.schema.json#/$defs/utcTimestamp" },
+        "band": { "$ref": "common.schema.json#/$defs/adifBand" },
+        "mode": { "$ref": "common.schema.json#/$defs/adifMode" },
+        "call": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    }
+  }
+}

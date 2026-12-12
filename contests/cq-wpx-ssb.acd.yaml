@@ -1,0 +1,347 @@
+# CQ WPX Contest, SSB — ACD contest definition
+#
+# Source: https://cqwpx.com/rules/, rules as published for 2025/2026.
+# SSB was picked to stay parallel to cq-ww-ssb; both stress axes this contest
+# was chosen for (band groups, prefix multiplier) are mode-independent.
+
+acd: "0.1"
+version: 1 # acd:5c1a9e07-4d62-4b1f-8e3a-6f90d2b47c15@1
+status: draft
+
+identity:
+  uuid: 5c1a9e07-4d62-4b1f-8e3a-6f90d2b47c15
+  # The human handle, in ACD's own namespace. Not a Cabrillo or ADIF name:
+  # this contest has neither in one case and both in another, so neither can
+  # be the handle. Stable for the life of the contest; the uuid stays the
+  # identifier a consumer pins.
+  slug: cq-wpx-ssb
+  name: "CQ WPX Contest, SSB"
+  sponsor: "CQ Magazine"
+  cabrillo_name: CQ-WPX-SSB
+  log_format: cabrillo
+  # ADIF description "CQ WW WPX Contest (SSB)", with CQ-WPX-CW as a
+  # separate entry and no parent.
+  adif_contest_id: CQ-WPX-SSB
+  rules_url: https://cqwpx.com/rules/
+  rules_language: en
+
+schedule:
+  recurrence: "last full weekend of March"
+  window:
+    start: { weekday: saturday, time: "00:00" }
+    end: { weekday: sunday, time: "23:59" }
+    duration: PT48H
+    timezone: UTC
+
+operating:
+  # Only 1.8, 3.5, 7, 14, 21 and 28 MHz.
+  bands: [160m, 80m, 40m, 20m, 15m, 10m]
+  band_plan: "IARU contest segments"
+  modes: [SSB]
+
+  # QSO points depend on which group the band is in — the first contest
+  # where the band is not just a dupe key and a multiplier scope, but an input
+  # to the points rule. Same shape as `mode_groups`.
+  band_groups:
+    low: [160m, 80m, 40m]
+    high: [20m, 15m, 10m]
+
+power_classes:
+  high: { max_watts: 1500 }
+  low: { max_watts: 100 }
+  qrp: { max_watts: 5 }
+
+categories:
+  # (categories). Uses the `expand` form — without it this block is 21
+  # near-identical entries for Single Operator alone.
+  # Note what is NOT here: no assisted dimension. WPX permits QSO alerting in
+  # every category except the Classic overlay, so there is nothing to rank
+  # separately — one global constraint, no dimension. CQ WW ranks them apart
+  # and therefore carries both.
+  - id: so-{power}-{band}
+    label: "Single Operator {band} {power}"
+    operator: single-op
+    band: "{band}"
+    mode: ssb
+    expand:
+      power: [high, low, qrp]
+      band: [all, 160m, 80m, 40m, 20m, 15m, 10m]
+
+  - id: multi-one-{power}
+    label: "Multi-Operator Single Transmitter {power}"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: one
+    expand: { power: [high, low] }
+
+  - id: multi-two
+    label: "Multi-Operator Two Transmitter"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: two
+    power: high
+    # "the log must indicate which transmitter made each QSO" is an
+    # obligation, not a ranking merit, so it is a `required_log_fields`
+    # constraint below and not a category field.
+
+  - id: multi-unlimited
+    label: "Multi-Operator Multi-Transmitter"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: unlimited
+    power: high
+
+  - id: multi-distributed
+    label: "Multi-Operator Distributed"
+    operator: multi-op
+    band: all
+    mode: ssb
+    transmitters: unlimited
+    station: distributed # a CATEGORY-STATION value
+    power: high
+
+exchange:
+  # RS report plus a serial number starting at 001. Unconditional, so a
+  # single branch with no `when` — the degenerate form confirmed by CQ WW.
+  - send:
+      - { name: rs, type: rst }
+      # Multi-Two, Multi-Unlimited and Multi-Distributed keep a separate
+      # serial sequence per band; everyone else counts one sequence for the
+      # whole contest. A property of the element, keyed by the ENTRANT'S OWN
+      # category. Wherever a scalar is allowed, `{ by_category: … }` is
+      # allowed too, and the same wrapper carries a precedence field in
+      # arrl-ss-ssb. Pure data, no expression. It reads AWAY from the
+      # category, never towards it.
+      - name: serial
+        type: serial
+        start: 1
+        min_digits: 3
+        scope:
+          by_category:
+            default: per_contest
+            multi-two: per_band
+            multi-unlimited: per_band
+            multi-distributed: per_band
+
+scoring:
+  score_type: claimed
+
+  reference_data:
+    - { name: cty, version: cty-3501 } # AD1C — continent and DXCC entity
+    # The prefix rule is mostly a string algorithm, but "the portable prefix
+    # must be an authorized prefix of the country of operation" needs a list.
+    - { name: prefix-allocations, version: "itu-2024" }
+
+  derive:
+    worked.cont: resolve_continent(worked.call, cty)
+    worked.dxcc: resolve_country(worked.call, cty)
+    worked.prefix: resolve_wpx_prefix(worked.call, prefix-allocations)
+
+  # Dupe keys are paths. Plain string comparison — WPX declares no
+  # normalisation, and `resolve_wpx_prefix` strips suffixes for a different
+  # purpose entirely (building a prefix, not comparing callsigns).
+  dupe: [worked.call, band, mode]
+
+  qso_points:
+    # (points). Order is load-bearing, first match wins.
+    #
+    # This is not a list of rules, it is a 2x4 table — contact type on one
+    # axis, band group on the other. Flattened into an ordered list it took
+    # SEVEN entries to say what fits in four rows, and the table structure,
+    # which is the actual content, disappeared.
+    # `then` may therefore be `{ by_group: … }`, keyed by a declared group. All
+    # keys come from ONE declaration block (here `band_groups`), never mixed
+    # with `mode_groups`. A plain number stays the shorthand for "same in every
+    # group" — which is exactly what the first rule needs.
+    # The order now carries only the case distinction, not the band logic on
+    # top of it.
+    #
+    # Same country first — "1 point regardless of band" explicitly opts out of
+    # the band-group logic, and same country also satisfies same continent.
+    - when: worked.dxcc == me.dxcc
+      then: 1
+    - when: worked.cont != me.cont
+      then: { by_group: { low: 6, high: 3 } }
+    # Within North America, same-continent contacts pay double.
+    - when: me.cont == 'NA'
+      then: { by_group: { low: 4, high: 2 } }
+    - else: { by_group: { low: 2, high: 1 } }
+
+  multipliers:
+    # "each prefix is counted only once regardless of the band". First
+    # use of scope: once, and the only multiplier this contest has — no zones,
+    # no countries.
+    - { source: worked.prefix, scope: once }
+
+  formula: sum(qso_points) * count(multipliers)
+
+constraints:
+  # Catalogue form.
+  - type: operating_time
+    applies_to: { operator: single-op }
+    # Single operators may use 36 of the 48 hours. Helvetia states a
+    # minimum rest, CQ WW states nothing, WPX states a maximum on-air time —
+    # three contests, three ways of saying the same kind of thing, one type.
+    max_total: PT36H
+    min_off_period: PT60M
+
+  - type: band_change_rate
+    applies_to: { ids: [multi-one-high, multi-one-low] }
+    max_changes: 10
+    window: PT1H
+    # Says "clock hour" explicitly. CQ WW says only "per hour" — a real
+    # difference for anyone implementing it, which is why the field is
+    # mandatory and has no default.
+    window_type: clock
+
+  - type: band_change_rate
+    applies_to: { ids: [multi-two] }
+    max_changes: 8
+    window: PT1H
+    window_type: clock
+    per_transmitter: true
+
+  - type: signal_limit
+    max_signals: 1
+    scope: per_band
+
+  - type: location_fixed
+    value: true
+    except: { station: distributed }
+
+  - type: station_extent
+    # All transmitters, receivers and amplifiers within one circle of
+    # 500 m diameter. The first constraint with a physical dimension.
+    max_diameter_m: 500
+
+  # A permission has three values, not two.
+  - type: distributed_sites
+    applies_to: { station: distributed }
+    permission: permitted
+    same_dxcc: true
+    same_zone: true
+
+  - type: qso_alerting
+    permission: permitted # every category; the classic overlay overrides it
+
+  - type: self_spotting
+    permission: forbidden
+
+  - type: remote
+    permission: permitted
+    receivers_offsite: false
+
+  - type: required_log_fields
+    applies_to: { ids: [multi-two] }
+    fields: [transmitter]
+
+overlays:
+  # `constraints` on an overlay means it changes rules, `eligibility` alone
+  # means it only picks a ranking.
+  # Every WPX overlay is single-operator only.
+  # An overlay `id` is free ACD vocabulary, `native_token` says what goes
+  # into the submission header. Cabrillo happens to carry all four here.
+  - id: rookie
+    label: "Rookie"
+    native_token: ROOKIE
+    applies_to: { operator: single-op }
+    eligibility: "licensed 3 years or less before the contest"
+  - id: youth
+    label: "Youth"
+    native_token: YOUTH
+    applies_to: { operator: single-op }
+    eligibility: "25 years old or younger at the start of the contest"
+  - id: tb-wires
+    label: "Tribander/Single Element"
+    native_token: TB-WIRES
+    applies_to: { operator: single-op }
+    constraints:
+      - type: antenna
+        description: "one tribander for 10/15/20m, single-element on 40/80/160m"
+  - id: classic
+    label: "Classic Operator"
+    native_token: CLASSIC
+    applies_to: { operator: single-op }
+    constraints:
+      - type: operating_time
+        max_total: PT24H
+        min_off_period: PT60M
+      - type: signal_limit
+        max_signals: 1
+        scope: per_station # one radio
+      - type: qso_alerting
+        permission: forbidden # the one place where WPX bans it
+
+primitives:
+  # Objects with a mandatory `version`.
+  - { name: resolve_continent, version: "1" }
+  - { name: resolve_country, version: "1" }
+  # The densest contract so far: strip excluded suffixes (/MM, /M, /A, /E, /J,
+  # /P and license-class identifiers), take a portable prefix when present and
+  # check it is authorized, append a zero when the prefix carries no digit
+  # (PA/N8BJQ -> PA0, XEFTJW -> XE0). Needs more test vectors than everything
+  # else in the project put together. A computing primitive is the normal
+  # case, not a borderline one, and it needs one test vector per numbered
+  # rule of its specification plus the edge cases of each.
+  - { name: resolve_wpx_prefix, version: "1" }
+
+conformance:
+  # `scoring` reads `me.dxcc` and `me.cont`, so one case is not enough.
+  # The two profiles differ in both, and that is what makes the two
+  # North America rows of the points table reachable at all.
+  #
+  # Case A — a European entrant. The `me.cont == 'NA'` row is dead here.
+  - operator:
+      call: HB9HIL
+      cont: EU
+      dxcc: HB
+      category: so-high-all
+    log:
+      # Built so that the same station on two band groups pays different points
+      # while contributing only one prefix multiplier.
+      - { time: "2025-03-29T00:03Z", band: 20m, mode: SSB, call: DL1ABC, rs: 59, serial: "001" } # 1  EU/EU, high
+      - { time: "2025-03-29T00:09Z", band: 40m, mode: SSB, call: DL1ABC, rs: 59, serial: "002" } # 2  EU/EU, low
+      - { time: "2025-03-29T00:15Z", band: 20m, mode: SSB, call: W1AW, rs: 59, serial: "003" } # 3  DX, high
+      - { time: "2025-03-29T00:22Z", band: 40m, mode: SSB, call: W1AW, rs: 59, serial: "004" } # 6  DX, low
+      - { time: "2025-03-29T00:28Z", band: 20m, mode: SSB, call: HB9AA, rs: 59, serial: "005" } # 1  own country, band ignored
+      - { time: "2025-03-29T00:35Z", band: 80m, mode: SSB, call: PA/N8BJQ, rs: 59, serial: "006" } # 2  EU/EU, low -> prefix PA0
+      - { time: "2025-03-29T00:41Z", band: 20m, mode: SSB, call: W1AW, rs: 59, serial: "007" } # dupe
+    expected:
+      # Computed by hand from the rules.
+      #   points    1 + 2 + 3 + 6 + 1 + 2                 = 15
+      #   prefixes  {DL1, W1, HB9, PA0}, once each        =  4
+      #   score     15 * 4                                = 60
+      # Unchanged by the `by_group` rewrite: the flat seven-entry list and the
+      # four-row table pick the same value for every line above. That is the
+      # point of the change — it made the document shorter, not different.
+      qso_points: 15
+      multipliers: 4
+      claimed_score: 60
+
+  # Case B — a North American entrant. Reaches the two rows case A never can,
+  # and shows `scope: once` doing its work: two stations worked on two band
+  # groups each, four contacts, two prefixes.
+  - operator:
+      call: W1XYZ
+      cont: NA
+      dxcc: K
+      category: so-high-all
+    log:
+      - { time: "2025-03-29T00:05Z", band: 20m, mode: SSB, call: K5ZD, rs: 59, serial: "001" } # 1  own country, band ignored
+      - { time: "2025-03-29T00:11Z", band: 20m, mode: SSB, call: VE3EJ, rs: 59, serial: "002" } # 2  NA/NA, high
+      - { time: "2025-03-29T00:18Z", band: 40m, mode: SSB, call: VE3EJ, rs: 59, serial: "003" } # 4  NA/NA, low
+      - { time: "2025-03-29T00:24Z", band: 20m, mode: SSB, call: DL1ABC, rs: 59, serial: "004" } # 3  DX, high
+      - { time: "2025-03-29T00:31Z", band: 80m, mode: SSB, call: DL1ABC, rs: 59, serial: "005" } # 6  DX, low
+    expected:
+      #   points    1 + 2 + 4 + 3 + 6                     = 16
+      #   prefixes  {K5, VE3, DL1}, once each             =  3
+      #   score     16 * 3                                = 48
+      # VE3EJ on two bands is worth 2 and 4 and still yields a single
+      # multiplier — the one construct in this document that no other contest
+      # of the six has.
+      qso_points: 16
+      multipliers: 3
+      claimed_score: 48
