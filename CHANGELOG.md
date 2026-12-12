@@ -34,6 +34,10 @@ First version. Formalises what six hand-written contests forced.
   `category-dimensions.md`, `constraint-catalogue.md` and
   `document-structure.md` state what the schema cannot: the grammars, the
   semantics, and the reasons. The schemas refer to them.
+- **Expression grammar:** an `ident` may contain `-`. Five expressions in
+  the contests pass a dataset name such as `cqww-countries`, which the
+  grammar could not parse. Lexical rules — whitespace, reserved words,
+  strings without escapes — are now written down (section 1.3).
 - **`expand` crosses in a fixed order**, the order of the dimension table —
   not in the order the keys are written. YAML and JSON objects are unordered,
   and canonical JSON sorts their keys; a document must expand the same way

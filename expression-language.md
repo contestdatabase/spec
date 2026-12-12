@@ -37,7 +37,7 @@ literal     = number | string | list ;
 list        = "[" , [ expr , { "," , expr } ] , "]" ;
 string      = "'" , { character } , "'" ;
 number      = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
-ident       = letter , { letter | digit | "_" } ;
+ident       = letter , { letter | digit | "_" | "-" } ;
 ```
 
 `number` stays as a **literal** (`received.zone == 14`), even though nothing
@@ -61,7 +61,18 @@ formula_primary = number | aggregate | "(" , formula_expr , ")" ;
 aggregate       = "sum(qso_points)" | "count(multipliers)" ;
 ```
 
-Neither grammar has comments; YAML has them.
+### 1.3 Lexical rules, for both grammars
+
+- `letter` is `a` to `z` and `A` to `Z`; `digit` is `0` to `9`.
+- Whitespace between tokens carries no meaning.
+- `and`, `or`, `not` and `in` are reserved and are never an `ident`.
+- An `ident` may contain `-`, because dataset names do (`cqww-countries`).
+  The condition grammar has no minus operator, so this is never ambiguous; a
+  `-` directly before a digit begins a negative `number` only where a
+  `primary` is expected.
+- A string is anything between two `'`. It cannot contain a `'`; there are no
+  escapes.
+- Neither grammar has comments; YAML has them.
 
 ## 2. Types
 
