@@ -43,6 +43,10 @@ First version. Formalises what six hand-written contests forced.
   `{ derive: resolve_country(me.call, cqww-countries), … }` produced a
   truncated `derive` and a key `cqww-countries)`. YAML accepts this without
   error. Affected `cq-ww-ssb` and `full-spec`, now quoted.
+- The `duration` pattern used a lookahead, which RE2-based validators (Go,
+  Rust) cannot compile and which lies outside the portable regex subset of
+  JSON Schema 2020-12. Rewritten without it; it also no longer accepts a
+  dangling `T` such as `P1DT`, which ISO 8601 forbids.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
   `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
   has neither.
