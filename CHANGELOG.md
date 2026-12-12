@@ -76,6 +76,10 @@ First version. Formalises what six hand-written contests forced.
   `ss-precedence` without pinning it; `full-spec` named categories it does
   not have (`ms-low`, the WPX multi classes, the Sweepstakes classes in a
   `by_category` without `default`) and three vocabularies it did not pin.
+- Checks 8 and 15 found that `full-spec` read `received.section` without
+  sending it, and declared `zone`, `location` and `country` without reading
+  or sending them. The else branch now sends all three elements, and a
+  same-country rule reads `me.country`.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
   `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
   has neither.

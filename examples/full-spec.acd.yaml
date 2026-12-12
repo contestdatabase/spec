@@ -420,6 +420,11 @@ exchange:
               ms-high: M
               md: M
               school: S
+        # Sent so that the scoring and the profile have something to read:
+        # `section` (arrl-ss-ssb), `zone` (cq-ww-ssb), `location` (arrl-dx-ssb).
+        - { name: section, type: enum, vocabulary: arrl-sections }
+        - { name: zone, type: enum, vocabulary: cq-zones }
+        - { name: location, type: enum, vocabulary: arrl-mults }
 
 # The degenerate case is a single branch with no `when` — confirmed against
 # cq-ww-ssb, which sends RS + zone unconditionally. No second construct and no
@@ -656,6 +661,8 @@ scoring:
       then: 3
     - when: worked.dxcc == 'HB'
       then: 10
+    - when: worked.country == me.country # cq-ww-ssb, reads the derived profile field
+      then: 0
     - when: worked.cont != me.cont
       then: { by_group: { low: 6, high: 3 } } # keyed by operating.band_groups
     - else: 1
