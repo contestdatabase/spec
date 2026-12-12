@@ -63,6 +63,7 @@ categories:
     operator: single-op
     band: "{band}"
     mode: ssb
+    power: "{power}"
     expand:
       power: [high, low, qrp]
       band: [all, 160m, 80m, 40m, 20m, 15m, 10m]
@@ -72,6 +73,7 @@ categories:
     operator: multi-op
     band: all
     mode: ssb
+    power: "{power}"
     transmitters: one
     expand: { power: [high, low] }
 

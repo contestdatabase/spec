@@ -66,8 +66,8 @@ ACD list, never an automatic import.
 the same value and the dimension separates no ranking. `mode: ssb` therefore
 stands in every category of a single-mode contest, because the submission
 header asks for it; `station: fixed` stands nowhere, because nobody states it.
-A constant dimension is conspicuous, not wrong: gate 2 warns about a dimension
-no constraint distinguishes on.
+A constant dimension is conspicuous, not wrong: gate 2 warns about a constant
+dimension that no constraint selects on.
 
 `CATEGORY-OVERLAY` is the ninth header, but it has a block of its own in the
 model, because an overlay can change rules and a dimension never does.

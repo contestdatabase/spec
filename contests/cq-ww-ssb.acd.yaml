@@ -70,6 +70,7 @@ categories:
     operator: single-op
     band: all
     mode: ssb
+    power: "{power}"
     assisted: false # a ranking dimension only, Cabrillo CATEGORY-ASSISTED.
     # What an assisted entry may actually use is a constraint, see below.
     expand: { power: [high, low, qrp] }
@@ -79,6 +80,7 @@ categories:
     operator: single-op
     band: "{band}"
     mode: ssb
+    power: "{power}"
     assisted: false
     expand:
       power: [high, low, qrp]
@@ -89,6 +91,7 @@ categories:
     operator: single-op
     band: all
     mode: ssb
+    power: "{power}"
     assisted: true
     expand: { power: [high, low, qrp] }
 
@@ -97,6 +100,7 @@ categories:
     operator: single-op
     band: "{band}"
     mode: ssb
+    power: "{power}"
     assisted: true
     expand:
       power: [high, low, qrp]
@@ -107,6 +111,7 @@ categories:
     operator: multi-op
     band: all
     mode: ssb
+    power: "{power}"
     transmitters: one # Cabrillo CATEGORY-TRANSMITTER
     expand: { power: [high, low] }
 

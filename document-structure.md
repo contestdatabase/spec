@@ -23,6 +23,7 @@ combinatorial structure — the actual content — disappears into repetition.
   operator: single-op
   band: "{band}"
   mode: ssb
+  power: "{power}"
   assisted: false
   expand:
     power: [high, low, qrp]
@@ -33,7 +34,10 @@ combinatorial structure — the actual content — disappears into repetition.
 
 1. **Placeholders are only `{<dimension>}`**, and only for dimensions this
    `expand` enumerates. No expression, no call, no formatting, no default.
-   Permitted in `id`, in `label` and as the value of a dimension.
+   Permitted in `id`, in `label` and as the value of a dimension. Every
+   dimension `expand` enumerates is set through its own field, as `band` and
+   `power` are above: expanding alone sets nothing, the value would only be
+   part of the id.
 2. **The order is fixed by this standard, not by the document.** The
    dimensions are crossed in the order of the dimension table in
    [`category-dimensions.md`](category-dimensions.md), section 2 — `operator`,

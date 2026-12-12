@@ -98,7 +98,8 @@ surprise.
 ### Combinatorics and completeness
 
 19. `expand`: every `{placeholder}` names a dimension that **this** `expand`
-    enumerates.
+    enumerates, and every dimension it enumerates is set through its own
+    field (`power: "{power}"`).
 20. `by_category`: every category appears at most once, and, without a
     `default`, at least once. No category has the id `default`.
 21. If an expression in `scoring` reads a `me.*` path, the document carries
@@ -110,7 +111,8 @@ surprise.
     field is given explicitly), a definition when any field it reads
     differs.
 22. Warning if a dimension is set in some, but not all, categories.
-23. Warning if a dimension is set that no constraint distinguishes on.
+23. Warning if a dimension has the same value in every category that sets it
+    and no constraint selects on it.
 24. Warning if two constraints of the same type contradict each other for
     the same category.
 

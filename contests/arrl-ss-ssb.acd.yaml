@@ -91,6 +91,7 @@ categories:
     operator: single-op
     band: all
     mode: ssb
+    power: "{power}"
     assisted: false
     expand: { power: [high, low, qrp] }
 
@@ -99,6 +100,7 @@ categories:
     operator: single-op
     band: all
     mode: ssb
+    power: "{power}"
     assisted: true
     expand: { power: [high, low, qrp] }
 
@@ -107,6 +109,7 @@ categories:
     operator: multi-op
     band: all
     mode: ssb
+    power: "{power}"
     assisted: true # (HCAT.3.1)
     expand: { power: [high, low] } # (HCAT.3.4): no QRP
 

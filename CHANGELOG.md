@@ -80,6 +80,16 @@ First version. Formalises what six hand-written contests forced.
   sending it, and declared `zone`, `location` and `country` without reading
   or sending them. The else branch now sends all three elements, and a
   same-country rule reads `me.country`.
+- Check 22 found that every document expanded over `power` without setting
+  it: the power class stood only in the id. All 14 categories, and the
+  example in `document-structure.md`, now write `power: "{power}"`, and
+  check 19 requires it. `full-spec` also said `location_region` both is and
+  is not required for `school`; the general entry now excepts it.
+- Check 23 warns only about a constant dimension, as its reasoning in
+  `category-dimensions.md` always said. As written it warned about almost
+  every dimension of every document.
+- `full-spec` has a second conformance case, as check 21 requires of a
+  document whose scoring reads `me.*`. Like the first, it has no `expected`.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
   `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
   has neither.
