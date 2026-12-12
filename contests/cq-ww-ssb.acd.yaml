@@ -8,7 +8,6 @@
 
 acd: "0.1"
 version: 1 # acd:9f2b6d41-7c33-4a8e-b5d0-1e8a7c4f2b90@1
-status: draft
 
 identity:
   # The uuid is the identifier, `name` is a label that may change.

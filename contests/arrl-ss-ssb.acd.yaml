@@ -17,7 +17,6 @@
 
 acd: "0.1"
 version: 1 # acd:0db3cec3-1c71-4890-8df1-be39d1c3e0a6@1
-status: draft
 
 identity:
   uuid: 0db3cec3-1c71-4890-8df1-be39d1c3e0a6

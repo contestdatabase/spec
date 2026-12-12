@@ -19,12 +19,12 @@
 # --------------------------------------------------------------------------
 # Document envelope
 # --------------------------------------------------------------------------
-# A document states which spec version it follows, which version of itself
-# it is, and where it sits in the lifecycle. The status model existed in the
-# prose and in the planned database, but not in the document.
+# A document states which spec version it follows and which version of
+# itself it is. Where it sits in the lifecycle (draft, published, superseded)
+# is the registry's state, not the document's: a published version never
+# changes, so it cannot learn that a later one replaced it.
 acd: "0.1" # spec version this document conforms to
 version: 1 # contest version, append-only -> acd:<uuid>@<version>
-status: draft # draft | published | superseded
 
 # --------------------------------------------------------------------------
 # identity — who the contest is, permanently

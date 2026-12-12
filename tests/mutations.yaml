@@ -45,11 +45,11 @@
   find: "  slug: helvetia\n"
   to: "  slug: 0b6e1c52-9d0a-4f43-8a51-2f7c3e9d1a40\n"
 
-- name: published-without-proof
-  proves: a published document carries its conformance cases
+- name: without-proof
+  proves: a document carries its conformance cases
   from: helvetia
-  find: "status: draft"
-  to: "status: published"
+  find: "\nconformance:"
+  to: "\nconformance:"
   truncate_at: "\nconformance:"
 
 - name: bad-locator-length

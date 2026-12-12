@@ -4,13 +4,12 @@
   "title": "ACD contest definition 0.1",
   "description": "The structure of an Amateur Radio Contest Definition document. Structure only: the referential and combinatorial rules (Gate 2) are listed in GATES.md and are not expressible here.",
   "type": "object",
-  "required": ["acd", "version", "status", "identity", "schedule", "operating", "categories", "exchange", "scoring"],
+  "required": ["acd", "version", "identity", "schedule", "operating", "categories", "exchange", "scoring", "conformance"],
   "additionalProperties": false,
 
   "properties": {
     "acd": { "const": "0.1" },
     "version": { "type": "integer", "minimum": 1 },
-    "status": { "enum": ["draft", "published", "superseded"] },
 
     "identity": {
       "type": "object",
@@ -210,14 +209,6 @@
       "items": { "$ref": "#/$defs/conformanceCase" }
     }
   },
-
-  "allOf": [
-    {
-      "description": "A published document carries its proof.",
-      "if": { "properties": { "status": { "const": "published" } }, "required": ["status"] },
-      "then": { "required": ["conformance"] }
-    }
-  ],
 
   "$defs": {
     "windowEdge": {

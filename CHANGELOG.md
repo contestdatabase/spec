@@ -117,6 +117,11 @@ First version. Formalises what six hand-written contests forced.
 - `prefix-allocations` is pinned to `cty-3639` instead of `itu-2024`. The
   ITU table is not free to redistribute, and the contract asks the dataset
   only whether a prefix is allocated, which `cty.dat` answers.
+- `status` is no longer a field of the document. A published version never
+  changes, so it could not turn `superseded` without being edited; the
+  lifecycle is the registry's state and the API reports it per version.
+  `conformance` is now always required, where before only a published
+  document needed it.
 - `identity.slug` may not take the shape of a uuid: the API takes either in
   the same path segment.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
