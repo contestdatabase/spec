@@ -2,7 +2,7 @@
 primitive: resolve_wpx_prefix
 version: "1"
 datasets:
-  prefix-allocations: itu-2024
+  prefix-allocations: cty-3639
 vectors:
   - { id: "1", args: ["N8BJQ", { dataset: prefix-allocations }], expect: "N8", checks: "Rule 1" }
   - { id: "2", args: ["WD8XXX", { dataset: prefix-allocations }], expect: "WD8", checks: "Rule 1, three characters" }

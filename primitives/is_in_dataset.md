@@ -40,8 +40,10 @@ Normative and machine-readable in [`is_in_dataset.vectors.yaml`](is_in_dataset.v
 
 ## 4. Dataset `arrl-sections`
 
-85 sections, published by the ARRL as a list but **not versioned**; pinning is
-by the year of issue. Notable, and noted in the document: the SS rule text
+85 sections, published by the ARRL as a list but **not versioned**. ADIF
+carries the same list as its enumeration *ARRL Section*, with a from date and
+a deleted date per entry, and ADIF is versioned: the dataset is pinned there
+(`adif-3.1.8`). Only entries without a deleted date are keys. Notable, and noted in the document: the SS rule text
 has drifted from its own list — 5.2 speaks of "Sections plus Northern
 Territories", while the list carries the Canadian territories as **one**
 section, `TER`. Only pinning makes something like this visible.

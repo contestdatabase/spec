@@ -472,13 +472,13 @@ scoring:
     # all; a document that names one anyway claims a reproducibility it
     # lacks.
     - { name: cqww-countries, version: cty-3639 }
-    - { name: prefix-allocations, version: "itu-2024" } # cq-wpx-ssb
-    # arrl-ss-ssb: third contest-specific list from a publisher who does not
-    # version it, and the first whose rules text has drifted away from
+    - { name: prefix-allocations, version: cty-3639 } # cq-wpx-ssb
+    # arrl-ss-ssb: a list its publisher does not version, pinned to ADIF,
+    # which does. The first whose rules text has drifted away from
     # its own list — SS 5.2 says "Sections plus Northern Territories"
     # while the list carries the Canadian territories as one section,
     # `TER`. Pinning is what makes that visible.
-    - { name: arrl-sections, version: "2024" }
+    - { name: arrl-sections, version: adif-3.1.8 }
     - { name: arrl-mults, version: "2024" } # arrl-dx-ssb
     - { name: cq-zones, version: "cq-waz-40" } # cq-ww-ssb
     - { name: ss-precedence, version: "2024" } # arrl-ss-ssb 4.2

@@ -135,7 +135,9 @@ scoring:
     - { name: cty, version: cty-3639 } # AD1C — continent and DXCC entity
     # The prefix rule is mostly a string algorithm, but "the portable prefix
     # must be an authorized prefix of the country of operation" needs a list.
-    - { name: prefix-allocations, version: "itu-2024" }
+    # cty.dat answers whether a prefix is allocated at all; the ITU table
+    # itself is not free to redistribute.
+    - { name: prefix-allocations, version: cty-3639 }
 
   derive:
     worked.cont: resolve_continent(worked.call, cty)

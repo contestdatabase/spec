@@ -96,6 +96,14 @@ First version. Formalises what six hand-written contests forced.
   embedded in `spec.FS`. All cty vectors hold against it.
 - `resolve_dxcc` vector 4b: the contract's own example `KH6XX/W8` → `K`. No
   vector checked an added prefix written after the callsign.
+- `arrl-sections` is pinned to `adif-3.1.8` instead of an unversioned
+  "2024": the ADIF enumeration *ARRL Section* is the same 85 sections, with
+  dates, in a versioned artifact. `data/adif/adif-3.1.8/arrl_section.tsv` is
+  a transcription of that table; ADIF publishes it only as HTML.
+- `is_in_dataset` vector 6: `GTA`, deleted in 2023, is no key.
+- `prefix-allocations` is pinned to `cty-3639` instead of `itu-2024`. The
+  ITU table is not free to redistribute, and the contract asks the dataset
+  only whether a prefix is allocated, which `cty.dat` answers.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
   `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
   has neither.
