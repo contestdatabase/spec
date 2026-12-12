@@ -36,6 +36,7 @@ contests/                     the six hand-transcribed contests
 examples/full-spec.acd.yaml   an invented document with every construct
 tests/mutations.yaml          the negative cases, as a table of one-line breakages
 data/                         the pinned reference data, byte for byte, with source and license
+openapi.json                  the registry API: paths, answers, status codes (OpenAPI 3.1)
 embed.go                      the machine-readable files above, as a Go module
 GATES.md                      what is checked, and what the schema cannot do
 expression-language.md        the two grammars: conditions and `formula`

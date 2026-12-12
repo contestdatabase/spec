@@ -23,8 +23,9 @@
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         },
         "slug": {
-          "description": "The human handle in ACD's own namespace. Stable, lower case, never taken from a log format.",
-          "$ref": "common.schema.json#/$defs/identifier"
+          "description": "The human handle in ACD's own namespace. Stable, lower case, never taken from a log format. Never shaped like a uuid: the API takes either in the same place.",
+          "$ref": "common.schema.json#/$defs/identifier",
+          "not": { "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
         },
         "name": { "type": "string", "minLength": 1 },
         "sponsor": { "type": "string", "minLength": 1 },

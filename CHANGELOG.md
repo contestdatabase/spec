@@ -15,6 +15,10 @@ First version. Formalises what six hand-written contests forced.
   `operating`, `power_classes`, `categories` with `expand`, `definitions`,
   `exchange` as a branch list, `scoring`, `constraints`, `overlays`,
   `operator_profile`, `primitives`, `conformance`.
+- **Registry API** in `openapi.json` (OpenAPI 3.1): list, contest, version,
+  instances, instance, read-only. A contest is addressed by uuid or slug, a
+  former slug answers 301, an instance by its UTC start date. Answers refer
+  to the document schemas instead of restating them.
 - **Seven element types**, closed: `rst`, `serial`, `enum`, `number`,
   `string`, `callsign`, `locator`. `length` is the only shape specification.
 - **Fourteen constraint types**, closed catalogue, each with a fixed
@@ -113,6 +117,8 @@ First version. Formalises what six hand-written contests forced.
 - `prefix-allocations` is pinned to `cty-3639` instead of `itu-2024`. The
   ITU table is not free to redistribute, and the contract asks the dataset
   only whether a prefix is allocated, which `cty.dat` answers.
+- `identity.slug` may not take the shape of a uuid: the API takes either in
+  the same path segment.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
   `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
   has neither.

@@ -1,0 +1,255 @@
+{
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "ACD registry API",
+    "version": "0.1",
+    "description": "The read side of an ACD registry. A contest has versions and instances. Only published and superseded versions are public: a contest with nothing published does not exist here, and a draft answers 404. A published version never changes. Every error answers with an Error object."
+  },
+  "servers": [{ "url": "https://api.contestdatabase.org/api/v1" }],
+  "paths": {
+    "/contests": {
+      "get": {
+        "summary": "The public contests, sorted by slug.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of the name or the slug, case ignored.",
+            "schema": { "type": "string", "minLength": 1 }
+          },
+          {
+            "name": "sponsor",
+            "in": "query",
+            "description": "The sponsor, exactly as the current version writes it.",
+            "schema": { "type": "string", "minLength": 1 }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "A mode the current version permits, in ADIF spelling.",
+            "schema": { "$ref": "schema/common.schema.json#/$defs/adifMode" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every public contest matching all given filters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["contests"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "contests": { "type": "array", "items": { "$ref": "#/components/schemas/ContestSummary" } }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/contests/{contest}": {
+      "parameters": [{ "$ref": "#/components/parameters/contest" }],
+      "get": {
+        "summary": "A contest: what it is, its versions and its instances.",
+        "responses": {
+          "200": {
+            "description": "The contest.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ContestDetail" } } }
+          },
+          "301": { "$ref": "#/components/responses/Renamed" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/contests/{contest}/versions/{version}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/contest" },
+        {
+          "name": "version",
+          "in": "path",
+          "required": true,
+          "description": "A version number, or `latest` for the version currently published.",
+          "schema": { "type": "string", "pattern": "^([1-9][0-9]*|latest)$" }
+        }
+      ],
+      "get": {
+        "summary": "One version: the ACD document itself, unwrapped, ready for an engine.",
+        "responses": {
+          "200": {
+            "description": "The document as canonical JSON. A numbered version never changes; `latest` moves when a newer version is published.",
+            "content": { "application/json": { "schema": { "$ref": "schema/contest.schema.json" } } }
+          },
+          "301": { "$ref": "#/components/responses/Renamed" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/contests/{contest}/instances": {
+      "parameters": [{ "$ref": "#/components/parameters/contest" }],
+      "get": {
+        "summary": "The instances of a contest, sorted by start.",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "description": "Only the instances starting in this year (UTC).",
+            "schema": { "type": "integer", "minimum": 1900 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The instance documents.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["instances"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "instances": { "type": "array", "items": { "$ref": "schema/instance.schema.json" } }
+                  }
+                }
+              }
+            }
+          },
+          "301": { "$ref": "#/components/responses/Renamed" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/contests/{contest}/instances/{start}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/contest" },
+        {
+          "name": "start",
+          "in": "path",
+          "required": true,
+          "description": "The UTC date the instance starts. A contest may run more than once a year under the same rules, so the year alone does not name an instance.",
+          "schema": { "type": "string", "format": "date" }
+        }
+      ],
+      "get": {
+        "summary": "One instance: one running of the contest.",
+        "responses": {
+          "200": {
+            "description": "The instance document.",
+            "content": { "application/json": { "schema": { "$ref": "schema/instance.schema.json" } } }
+          },
+          "301": { "$ref": "#/components/responses/Renamed" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "contest": {
+        "name": "contest",
+        "in": "path",
+        "required": true,
+        "description": "The contest's uuid or its current slug. A slug cannot take the shape of a uuid, so the two never collide. A former slug answers 301 to the same path under the current one.",
+        "schema": { "type": "string", "minLength": 1 }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "A parameter does not parse.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "No such public contest, version or instance.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Renamed": {
+        "description": "The slug is a former one. Location holds the same path under the current slug.",
+        "headers": {
+          "Location": { "required": true, "schema": { "type": "string" } }
+        },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "additionalProperties": false,
+        "properties": { "error": { "type": "string" } }
+      },
+      "ContestSummary": {
+        "description": "A contest as its current version describes it.",
+        "type": "object",
+        "required": ["uuid", "slug", "name", "sponsor", "version", "modes"],
+        "additionalProperties": false,
+        "properties": {
+          "uuid": { "$ref": "#/components/schemas/Uuid" },
+          "slug": { "$ref": "schema/common.schema.json#/$defs/identifier" },
+          "name": { "type": "string" },
+          "sponsor": { "type": "string" },
+          "version": { "description": "The version currently published.", "type": "integer", "minimum": 1 },
+          "modes": { "type": "array", "items": { "$ref": "schema/common.schema.json#/$defs/adifMode" } }
+        }
+      },
+      "ContestDetail": {
+        "description": "A summary plus every public version and every instance.",
+        "type": "object",
+        "required": ["uuid", "slug", "name", "sponsor", "version", "modes", "versions", "instances"],
+        "additionalProperties": false,
+        "properties": {
+          "uuid": { "$ref": "#/components/schemas/Uuid" },
+          "slug": { "$ref": "schema/common.schema.json#/$defs/identifier" },
+          "name": { "type": "string" },
+          "sponsor": { "type": "string" },
+          "version": { "description": "The version currently published.", "type": "integer", "minimum": 1 },
+          "modes": { "type": "array", "items": { "$ref": "schema/common.schema.json#/$defs/adifMode" } },
+          "versions": {
+            "description": "Sorted by version.",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/VersionRef" }
+          },
+          "instances": {
+            "description": "Sorted by start.",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InstanceRef" }
+          }
+        }
+      },
+      "VersionRef": {
+        "type": "object",
+        "required": ["version", "status", "published_at", "engine"],
+        "additionalProperties": false,
+        "properties": {
+          "version": { "type": "integer", "minimum": 1 },
+          "status": { "enum": ["published", "superseded"] },
+          "published_at": { "$ref": "schema/common.schema.json#/$defs/utcTimestamp" },
+          "engine": {
+            "description": "The version of the reference engine that passed this version through gates 1 to 3.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "InstanceRef": {
+        "type": "object",
+        "required": ["start", "start_utc", "end_utc", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "start": { "description": "The path segment of the instance.", "type": "string", "format": "date" },
+          "start_utc": { "$ref": "schema/common.schema.json#/$defs/utcTimestamp" },
+          "end_utc": { "$ref": "schema/common.schema.json#/$defs/utcTimestamp" },
+          "version": { "description": "The version whose rules this instance runs.", "type": "integer", "minimum": 1 }
+        }
+      },
+      "Uuid": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      }
+    }
+  }
+}

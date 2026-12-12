@@ -39,6 +39,12 @@
   find: "  slug: helvetia\n"
   to: ""
 
+- name: uuid-shaped-slug
+  proves: a slug can never be mistaken for a uuid in an API path
+  from: helvetia
+  find: "  slug: helvetia\n"
+  to: "  slug: 0b6e1c52-9d0a-4f43-8a51-2f7c3e9d1a40\n"
+
 - name: published-without-proof
   proves: a published document carries its conformance cases
   from: helvetia
