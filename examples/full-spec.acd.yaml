@@ -335,9 +335,7 @@ exchange:
           scope:
             by_category:
               default: per_contest
-              multi-two: per_band
-              multi-unlimited: per_band
-              multi-distributed: per_band
+              md: per_band
         # "Power as a number or abbreviation" (arrl-dx-ssb 4.2.2), and the
         # worked example in the ARRL rules answers "59 KW". An element has
         # exactly ONE type, and the sponsor allows both, so the type is
@@ -413,15 +411,14 @@ exchange:
           type: enum
           vocabulary: ss-precedence
           value:
+            # Without `default`, every category after expansion needs a
+            # key. Here `default` covers the 21 single-band entries and swl.
             by_category:
-              so-qrp: Q
-              so-low: A
-              so-high: B
-              sou-qrp: U
-              sou-low: U
-              sou-high: U
-              ms-low: M
+              default: A
+              soab-mixed-hp: B
+              soab-cw-lp: A
               ms-high: M
+              md: M
               school: S
 
 # The degenerate case is a single branch with no `when` — confirmed against
@@ -476,6 +473,9 @@ scoring:
     # while the list carries the Canadian territories as one section,
     # `TER`. Pinning is what makes that visible.
     - { name: arrl-sections, version: "2024" }
+    - { name: arrl-mults, version: "2024" } # arrl-dx-ssb
+    - { name: cq-zones, version: "cq-waz-40" } # cq-ww-ssb
+    - { name: ss-precedence, version: "2024" } # arrl-ss-ssb 4.2
 
   # This is NOT a format problem, and was checked before being written
   # off: CQ WW's zero-point rule says "stations in the same country" in
@@ -735,7 +735,7 @@ constraints:
     on_exceed: qsos_do_not_count # arrl-ss-ssb 1.2
 
   - type: band_change_rate
-    applies_to: { ids: [ms-high, ms-low] }
+    applies_to: { ids: [ms-high] }
     max_changes: 10
     window: PT1H
     # clock | sliding | unspecified — mandatory whenever `window` is set.
@@ -757,7 +757,7 @@ constraints:
   # (`receivers_offsite`, `new_multipliers_only`, `same_dxcc`) stay
   # boolean.
   - type: multiplier_station
-    applies_to: { ids: [ms-high, ms-low] } # cq-ww-ssb M/S
+    applies_to: { ids: [ms-high] } # cq-ww-ssb M/S
     permission: permitted
     new_multipliers_only: true
 

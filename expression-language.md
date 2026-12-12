@@ -78,6 +78,20 @@ aggregate       = "sum(qso_points)" | "count(multipliers)" ;
 
 Four, no more: **string**, **number**, **boolean**, **list**.
 
+Where a value comes from decides its type:
+
+| Value | Type |
+|---|---|
+| an element or profile field of type `serial` or `number` | number |
+| an element or profile field of any other type | string |
+| a profile field with `multiple: true` | list of the field's type |
+| `band`, `mode`, `time`, `me.call`, `me.category`, `me.dxcc`, `me.cont`, `worked.call` | string |
+| `me.overlays` | list of string |
+| a category dimension read through `me.` | string, `me.assisted` boolean |
+| a `definitions` entry | boolean |
+| `band_groups.X`, `mode_groups.X` | list of string |
+| a `derive` target or a primitive call | the return type of the primitive's contract; `callsign` and `locator` are strings |
+
 No date arithmetic. ISO 8601 durations (`PT10M`) are strings, and constraints
 read them, not expressions.
 

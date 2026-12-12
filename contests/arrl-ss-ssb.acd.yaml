@@ -234,6 +234,9 @@ scoring:
     # carries the Canadian territories as one section abbreviated `TER`. The
     # "plus" is stale, and pinning the list is what makes that visible.
     - { name: arrl-sections, version: "2024" }
+    # (4.2): the six precedence letters, printed in the rules themselves.
+    # An `enum` needs its vocabulary pinned like any other list.
+    - { name: ss-precedence, version: "2024" }
     # No cty.dat, and nothing else. Everything this contest scores with was
     # received on the air.
 

@@ -38,6 +38,11 @@ First version. Formalises what six hand-written contests forced.
   the contests pass a dataset name such as `cqww-countries`, which the
   grammar could not parse. Lexical rules — whitespace, reserved words,
   strings without escapes — are now written down (section 1.3).
+- **Types of values** are written down (`expression-language.md`,
+  section 2): `serial` and `number` are numbers, every other element type a
+  string, `multiple` a list. Check 16 had nothing to check against.
+- **Check 15** names what a path must point at; **check 21** says when a
+  derived field such as `me.wve` counts as differing between two cases.
 - **`expand` crosses in a fixed order**, the order of the dimension table —
   not in the order the keys are written. YAML and JSON objects are unordered,
   and canonical JSON sorts their keys; a document must expand the same way
@@ -64,6 +69,13 @@ First version. Formalises what six hand-written contests forced.
   Rust) cannot compile and which lies outside the portable regex subset of
   JSON Schema 2020-12. Rewritten without it; it also no longer accepts a
   dangling `T` such as `P1DT`, which ISO 8601 forbids.
+- `helvetia` called `resolve_dxcc` and `resolve_continent` with the call
+  sign only; both contracts take the dataset as a second argument. Found by
+  gate 2's arity check, now `(worked.call, cty)`.
+- Gate 2's reference checks found more: `arrl-ss-ssb` used the vocabulary
+  `ss-precedence` without pinning it; `full-spec` named categories it does
+  not have (`ms-low`, the WPX multi classes, the Sweepstakes classes in a
+  `by_category` without `default`) and three vocabularies it did not pin.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
   `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
   has neither.

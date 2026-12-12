@@ -84,7 +84,9 @@ surprise.
 15. Every path begins with a permitted namespace and is exactly two levels
     deep. `sender.` only in `exchange[].when`; `worked.`, `received.` and
     `qso.` nowhere in `exchange`; paths in `definitions[].expr` carry no prefix
-    at all.
+    at all. Every path names a field that exists: `received.X` is an element
+    of some exchange branch, `worked.X` is `call`, a `derive` target or a
+    definition, `qso.X` is a `derive` target.
 16. Comparisons are type-strict: `'HB' == 14` is an error, not `false`. Every
     expression's result type fits its position (`expression-language.md`,
     section 5).
@@ -102,7 +104,11 @@ surprise.
 21. If an expression in `scoring` reads a `me.*` path, the document carries
     at least **two** conformance cases, and their profiles differ in at
     least one of the `me.*` fields that is read. `exchange` does not count
-    towards this.
+    towards this. A field that is not given but derived counts as differing
+    when its source differs: a category dimension when `category` differs,
+    `dxcc`, `cont` and a derived profile field when `call` differs (or the
+    field is given explicitly), a definition when any field it reads
+    differs.
 22. Warning if a dimension is set in some, but not all, categories.
 23. Warning if a dimension is set that no constraint distinguishes on.
 24. Warning if two constraints of the same type contradict each other for

@@ -180,8 +180,8 @@ scoring:
     - { name: hb-cantons, version: "iso-3166-2:CH" } # not invented: the 26 cantons are an ISO list
 
   derive:
-    worked.dxcc: resolve_dxcc(worked.call)
-    worked.cont: resolve_continent(worked.call)
+    worked.dxcc: resolve_dxcc(worked.call, cty)
+    worked.cont: resolve_continent(worked.call, cty)
 
   # (1.6): the same station counts once per band and per mode.
   # `mode` is the concrete mode, not the group — that is what makes
