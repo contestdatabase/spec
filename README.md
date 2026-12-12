@@ -33,6 +33,7 @@ schema/common.schema.json     shared building blocks
 schema/vectors.schema.json    the format of the primitive test vectors
 primitives/                   one contract per primitive, plus its <name>.vectors.yaml
 contests/                     the six hand-transcribed contests
+instances/                    their 2026 runnings, dates worked out from `recurrence`
 examples/full-spec.acd.yaml   an invented document with every construct
 tests/mutations.yaml          the negative cases, as a table of one-line breakages
 data/                         the pinned reference data, byte for byte, with source and license

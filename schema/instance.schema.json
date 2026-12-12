@@ -15,7 +15,10 @@
     },
     "year": { "type": "integer", "minimum": 1900 },
     "start_utc": { "$ref": "common.schema.json#/$defs/utcTimestamp" },
-    "end_utc": { "$ref": "common.schema.json#/$defs/utcTimestamp" },
+    "end_utc": {
+      "description": "The last second that counts, hh:mm:59.",
+      "$ref": "common.schema.json#/$defs/utcTimestamp"
+    },
     "reference_data": {
       "description": "The dataset versions actually in force for this running, overriding the definition's pins where they differ. A cty.dat moves faster than a rulebook.",
       "type": "array",

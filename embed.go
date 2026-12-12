@@ -7,5 +7,5 @@ package spec
 
 import "embed"
 
-//go:embed schema/*.schema.json contests/*.acd.yaml examples/*.acd.yaml primitives/*.vectors.yaml tests/mutations.yaml data openapi.json
+//go:embed schema/*.schema.json contests/*.acd.yaml examples/*.acd.yaml instances/*.acd.yaml primitives/*.vectors.yaml tests/mutations.yaml data openapi.json
 var FS embed.FS

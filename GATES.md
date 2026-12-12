@@ -118,9 +118,10 @@ surprise.
 
 ### Instance against definition
 
-25. Does `start_utc` fall on the weekday named in
-    `schedule.window.start.weekday`, does the time of day match, and does
-    start to end add up to the stated `duration`?
+25. Does `start_utc` fall on the weekday and time of day of
+    `schedule.window.start`, does `end_utc` fall on the weekday and minute of
+    `schedule.window.end` at second 59, and does start plus `duration` lie
+    one second after `end_utc`?
 
 ### Editorial — gate 1, not checkable by any machine
 

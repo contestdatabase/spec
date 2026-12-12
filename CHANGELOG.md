@@ -117,6 +117,12 @@ First version. Formalises what six hand-written contests forced.
 - `prefix-allocations` is pinned to `cty-3639` instead of `itu-2024`. The
   ITU table is not free to redistribute, and the contract asks the dataset
   only whether a prefix is allocated, which `cty.dat` answers.
+- `window.end` is the last minute that counts, through its 59th second, and
+  `end_utc` the last second. `iaru-r1-145mhz` ended at `14:00`, the other five
+  at the minute before; it now ends at `13:59` like them. Check 25 says how
+  start, end and duration fit.
+- `instances/`: the 2026 running of each of the six contests. The schema had
+  no example instance until now.
 - `status` is no longer a field of the document. A published version never
   changes, so it could not turn `superseded` without being edited; the
   lifecycle is the registry's state and the API reports it per version.

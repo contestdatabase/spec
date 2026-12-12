@@ -83,6 +83,12 @@ stays handwork on the instance. `window` only says what shape an instance must
 have, and gate 2 holds the instance against it: does the start fall on the
 named weekday, does the time match, do start to end add up to the duration.
 
+**`end` names the last minute that counts, through its 59th second.**
+Saturday 13:00 to Sunday 12:59 is 24 hours. Rules that say "until 14:00"
+end at 13:59 here. An instance writes the end with its seconds,
+`2026-04-26T12:59:59Z`, so its start plus `duration` lies one second after
+`end_utc`.
+
 **The weekday stands at both ends and is never derived.** ARRL DX runs from
 Saturday 00:00 to Sunday 23:59; ARRL Sweepstakes ends on a **Monday**, while its
 `recurrence` names a weekend. "Weekend plus times" would break exactly there.

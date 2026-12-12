@@ -61,7 +61,7 @@ schedule:
   recurrence: "first Saturday of September"
   window:
     start: { weekday: saturday, time: "14:00" }
-    end: { weekday: sunday, time: "14:00" }
+    end: { weekday: sunday, time: "13:59" } # "end at 14:00": 13:59 is the last minute that counts
     duration: PT24H
     timezone: UTC
 
