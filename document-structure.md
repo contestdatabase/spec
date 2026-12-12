@@ -198,6 +198,10 @@ comes when computing:
 > `checkable` `qso_valid` requirement never matched across **all** cases
 > together, and reports them.
 
+For a requirement, "matched" means it rejected a QSO: only a requirement that
+was false for some contact shows that it has an effect. A rule matched when it
+gave a QSO its points, a source when it gave one a multiplier.
+
 A rule that never matched is a **warning**, not an error. Some branches are rare
 and legitimately hard to cover — a multiplier only a handful of stations in the
 world can trigger still belongs in the document. But the author should see that

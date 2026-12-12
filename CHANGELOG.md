@@ -100,6 +100,13 @@ First version. Formalises what six hand-written contests forced.
   "2024": the ADIF enumeration *ARRL Section* is the same 85 sections, with
   dates, in a versioned artifact. `data/adif/adif-3.1.8/arrl_section.tsv` is
   a transcription of that table; ADIF publishes it only as HTML.
+- `full-spec` cases could not be scored: `canton` was required of every
+  entrant, W1AW included, and case 1 lacked `check`, `locator` and `power`.
+  `canton` is now `required_when: "me.dxcc == 'HB'"`, as in helvetia.
+- `document-structure.md` 4.2: a `qso_valid` requirement "matched" when it
+  rejected a QSO.
+- `expression-language.md` 3: `mode` is the QSO's ADIF mode (`SSB`), `me.mode`
+  the category dimension (`ssb`); they are not compared directly.
 - `absent-values.md` 3.4: "read anywhere in scoring" is static — named in
   the scoring block, whether or not the rule is reached for a given QSO.
 - `is_in_dataset` vector 6: `GTA`, deleted in 2023, is no key.

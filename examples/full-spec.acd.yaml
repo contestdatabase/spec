@@ -937,7 +937,7 @@ overlays:
 # Both removals point the same way: this block holds what the ENTRANT
 # declares, nothing else.
 operator_profile:
-  - { name: canton, type: enum, vocabulary: hb-cantons, required: true, used_for: exchange }
+  - { name: canton, type: enum, vocabulary: hb-cantons, required_when: "me.dxcc == 'HB'", used_for: exchange }
   # The `qso_valid` requirement above reads `me.team_members`, so the
   # roster has to be declared, and it is the first LIST-valued declared
   # field. `multiple` is cardinality, not type — no `list` type was
@@ -1066,6 +1066,9 @@ conformance:
       # the contest-specific part, exactly as declared in operator_profile above
       canton: ZH
       zone: 14
+      check: "98"
+      locator: JN47QK
+      power: "1000"
 
     log:
       - { time: "2026-04-25T13:04Z", band: 20m, mode: CW, call: HB9AA, rst: 599, canton: ZH }

@@ -115,6 +115,11 @@ A closed list. A path that begins with anything else is a validation error.
 In addition there are three free-standing values of the QSO itself: **`band`**,
 **`mode`**, **`time`**.
 
+`mode` is the mode as the log records it, in ADIF spelling (`SSB`, `CW`);
+`me.mode` is the category dimension, in ACD spelling (`ssb`). The two are
+different vocabularies and are never compared directly: a rule about the
+QSO's mode reads `mode` against `mode_groups` or a literal list.
+
 Paths are exactly two levels deep (`worked.dxcc`). Nothing needs more.
 
 `qso.` exists because some values belong to the pair: the distance between two
