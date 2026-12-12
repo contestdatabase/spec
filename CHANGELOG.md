@@ -100,6 +100,8 @@ First version. Formalises what six hand-written contests forced.
   "2024": the ADIF enumeration *ARRL Section* is the same 85 sections, with
   dates, in a versioned artifact. `data/adif/adif-3.1.8/arrl_section.tsv` is
   a transcription of that table; ADIF publishes it only as HTML.
+- `absent-values.md` 3.4: "read anywhere in scoring" is static — named in
+  the scoring block, whether or not the rule is reached for a given QSO.
 - `is_in_dataset` vector 6: `GTA`, deleted in 2023, is no key.
 - `prefix-allocations` is pinned to `cty-3639` instead of `itu-2024`. The
   ITU table is not free to redistribute, and the contract asks the dataset

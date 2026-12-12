@@ -124,7 +124,11 @@ received exchange at all.
 
 **The rule does not depend on a `qso_valid` requirement reading the value.**
 It applies as soon as the absent value is read anywhere in scoring: in a
-requirement, in a point rule, or in a `derive` that feeds a point rule. IARU
+requirement, in a point rule, or in a `derive` that feeds a point rule. "Read"
+is static: the element is named somewhere in `scoring` — in `derive`,
+`qso_valid`, `qso_points`, `multipliers` or `dupe` — whether or not the rule
+that names it is reached for this QSO. The outcome depends on the document
+alone, never on the order of the point rules. IARU
 has **no** requirement on the locator, and the QSO still fails, because its
 points are made from it.
 
