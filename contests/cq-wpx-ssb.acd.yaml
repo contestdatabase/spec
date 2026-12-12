@@ -132,7 +132,7 @@ scoring:
   score_type: claimed
 
   reference_data:
-    - { name: cty, version: cty-3501 } # AD1C — continent and DXCC entity
+    - { name: cty, version: cty-3639 } # AD1C — continent and DXCC entity
     # The prefix rule is mostly a string algorithm, but "the portable prefix
     # must be an authorized prefix of the country of operation" needs a list.
     - { name: prefix-allocations, version: "itu-2024" }

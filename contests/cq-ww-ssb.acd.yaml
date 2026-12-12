@@ -156,7 +156,7 @@ scoring:
   score_type: claimed
 
   reference_data:
-    - { name: cty, version: cty-3501 } # AD1C, for continent
+    - { name: cty, version: cty-3639 } # AD1C, for continent
     - { name: cq-zones, version: "cq-waz-40" } # the 40 CQ zones, an external standard
     # (multipliers): "DXCC entity list, WAE multiplier list plus IG9/IH9".
     # This is a third list, not the DXCC list, and it is what "country" means
@@ -168,7 +168,7 @@ scoring:
     # African Italy is the maintainer's own example), and the file is serially
     # versioned. The list is not unversioned — it is versioned somewhere else
     # than one looks.
-    - { name: cqww-countries, version: cty-3501 }
+    - { name: cqww-countries, version: cty-3639 }
 
   derive:
     # Two datasets can now answer "which country", so a primitive has to

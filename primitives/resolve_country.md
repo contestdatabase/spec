@@ -47,7 +47,7 @@ callsign, the same primitive, two answers, and both correct.
 What gets pinned is the **artifact** that carries the list, not the prose that
 describes it: `cty.dat`. An entry whose primary prefix there begins with `*`
 applies only to CQ WW and WAE (`*IG9` is the maintenance notes' own example).
-The file is continuously versioned (`CTY-3501`), and widely used logging
+The file is continuously versioned (`CTY-3639`), and widely used logging
 software reads exactly this bit. The contest's own list is therefore not
 unversioned — it is just not versioned where one looks for it.
 

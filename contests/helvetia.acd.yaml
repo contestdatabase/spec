@@ -176,7 +176,7 @@ scoring:
   score_type: claimed
 
   reference_data: # a list, not a single string, since a contest may pin more than one dataset
-    - { name: cty, version: cty-3501 }
+    - { name: cty, version: cty-3639 }
     - { name: hb-cantons, version: "iso-3166-2:CH" } # not invented: the 26 cantons are an ISO list
 
   derive:

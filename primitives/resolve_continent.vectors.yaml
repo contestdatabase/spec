@@ -2,7 +2,7 @@
 primitive: resolve_continent
 version: "1"
 datasets:
-  cty: cty-3501
+  cty: cty-3639
 vectors:
   - { id: "1", args: ["HB9HIL", { dataset: cty }], expect: "EU", checks: "Rule 1" }
   - { id: "2", args: ["W1AW", { dataset: cty }], expect: "NA", checks: "Rule 1" }

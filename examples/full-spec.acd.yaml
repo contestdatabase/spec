@@ -455,7 +455,7 @@ scoring:
   # dataset makes a score unreproducible.
   # National vocabularies are never invented: cite an external standard.
   reference_data:
-    - { name: cty, version: cty-3501 } # AD1C
+    - { name: cty, version: cty-3639 } # AD1C
     - { name: hb-cantons, version: "iso-3166-2:CH" } # the 26 cantons are an ISO list
     # A contest may define its own country list (cq-ww-ssb) — CQ WW uses
     # "DXCC entities + the WAE list + IG9/IH9", which is neither of the
@@ -471,7 +471,7 @@ scoring:
     # A dataset with no findable versioned artifact must NOT be pinned at
     # all; a document that names one anyway claims a reproducibility it
     # lacks.
-    - { name: cqww-countries, version: cty-3501 }
+    - { name: cqww-countries, version: cty-3639 }
     - { name: prefix-allocations, version: "itu-2024" } # cq-wpx-ssb
     # arrl-ss-ssb: third contest-specific list from a publisher who does not
     # version it, and the first whose rules text has drifted away from

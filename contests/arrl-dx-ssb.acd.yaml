@@ -180,7 +180,7 @@ scoring:
   score_type: claimed
 
   reference_data:
-    - { name: cty, version: cty-3501 } # AD1C — DXCC entity
+    - { name: cty, version: cty-3639 } # AD1C — DXCC entity
     # (4.2.1, 5.2.3): the ARRL Contest Multipliers List — the 48 contiguous
     # states, DC, the Canadian provinces and territories, and Labrador as a
     # separate entity "by reason of tradition" although VO1 and VO2 are

@@ -2,8 +2,8 @@
 primitive: resolve_country
 version: "1"
 datasets:
-  cty: cty-3501
-  cqww-countries: cty-3501
+  cty: cty-3639
+  cqww-countries: cty-3639
 vectors:
   - { id: "1", args: ["HB9HIL", { dataset: cty }], expect: "HB", checks: "Rule 1" }
   - { id: "2", args: ["IG9XX", { dataset: cty }], expect: "I", checks: "Rule 4, DXCC view" }

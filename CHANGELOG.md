@@ -90,6 +90,12 @@ First version. Formalises what six hand-written contests forced.
   every dimension of every document.
 - `full-spec` has a second conformance case, as check 21 requires of a
   document whose scoring reads `me.*`. Like the first, it has no `expected`.
+- `cty` is pinned to `cty-3639` (30 November 2026) instead of `cty-3501`,
+  which nobody had at hand and nothing had computed with. The file itself is
+  now in `data/cty/cty-3639/`, byte for byte, with its MIT notice, and
+  embedded in `spec.FS`. All cty vectors hold against it.
+- `resolve_dxcc` vector 4b: the contract's own example `KH6XX/W8` → `K`. No
+  vector checked an added prefix written after the callsign.
 - `identity.slug` is new: the handle in its **own** namespace. Neither
   `cabrillo_name` nor `adif_contest_id` can serve as it — `iaru-r1-145mhz`
   has neither.
