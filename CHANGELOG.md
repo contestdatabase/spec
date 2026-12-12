@@ -142,6 +142,5 @@ negative cases is the reference engine's job.
 ### Explicitly open
 
 - Whether a heard-only contact (SWL) counts as a QSO at all is deferred.
-- Gate 2 checks 1 to 25 from `GATES.md` are not built yet.
 - No licence. A standard without a licence is not adoptable; that is the
   next decision and it blocks release as 1.0.
